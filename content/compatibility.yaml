@@ -63,6 +63,10 @@ universal:
     description:
       ruby: "Transparent column-level encryption using AWS KMS. Not supported with the `trilogy` driver (it has no prepared statements); use `mysql2` or `pg`."
       rust: "Transparent column-level encryption using AWS KMS. Known limitation in version 1.0.0: PostgreSQL through `aws-advanced-rust-wrapper-tokio-postgres` only."
+  - key: connectionLifetime
+    codes: { ruby: connection_lifetime }
+    page: using-plugins/connection-lifetime
+    description: "Replaces or closes a connection once it has been open for `connection_lifetime_sec`, checked before the next call that reaches the database."
 
 # Reason text for the incompatible cells in the database-type and endpoint
 # matrices. Cells tag a `reason:` key; the generator emits one footnote per
@@ -116,6 +120,58 @@ notes:
   rwCustomEndpointAnyInstance: "Supported, but this wrapper has no custom endpoint plugin, so a read may run on a reader that is not a member of the custom endpoint."
   failoverCustomEndpointAnyInstance: "Supported, but this wrapper has no custom endpoint plugin, so failover may reconnect to an instance that is not a member of the custom endpoint."
   bgNeedsRdsEndpoint: "Supported, but the Blue/Green plugin resolves the deployment from a recognizable RDS endpoint; connecting via an IP address requires providing the RDS endpoint information the plugin needs to identify the deployment."
+  # Aurora data group and DB cluster group routing endpoints (preview). Neither
+  # endpoint leads to a fixed set of instances, so no topology-based plugin applies.
+  dataGroupMoves: "A data group endpoint follows its data group when the data group moves to another DB cluster. Plugins that discover the cluster topology record the instances of the DB cluster that holds the data group when the connection opens. After a move those instances no longer reach the data group, and the move also ends every open session in the data group's databases. Connect without topology-based plugins and reconnect through the data group endpoint after a move."
+  routingLayerNoTopology: "The routing endpoint connects to an AWS-managed routing layer that sends each statement to the writer instance of the member cluster that holds the data. It exposes no instance topology and rejects most catalog queries, so there is nothing for this plugin to act on. To use the plugin, connect to a member cluster's own endpoints instead."
+  iamNotAtRoutingEndpoint: "IAM database authentication is not available yet at the routing endpoint, so this plugin cannot sign in through it. To use IAM database authentication, connect directly to a member cluster. See [IAM and API permissions](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/databaseclustergroups-iam.html)."
+
+# Per-wrapper prose appended to the endpoint page, after the matrix.
+endpointSections:
+  ruby:
+    - |
+      ## Aurora data groups and DB cluster groups
+
+      [Aurora data groups](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-data-groups.html) and [database cluster groups for Aurora](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/databaseclustergroups.html) are in preview.
+      Their endpoints do not lead to a fixed set of database instances, so the `failover`, `gdb_failover`, `initial_connection`, `custom_endpoint` and `bg` plugins are not compatible with either endpoint.
+      The default plugins are `failover,initial_connection`, so set `wrapper_plugins` explicitly when you connect to one, for example to `''` or to an authentication plugin.
+
+      IAM database authentication is not available yet at the routing endpoint, so the `iam`, `federated_auth` and `okta` plugins work only at a data group endpoint, where the wrapper parses the region from the host.
+      To use IAM database authentication with a DB cluster group, connect directly to a member cluster.
+      See [IAM Authentication Plugin](../using-plugins/iam-authentication).
+
+      To retire connections before the routing layer closes them at 12 hours, see the [Connection Lifetime Plugin](../using-plugins/connection-lifetime#aurora-db-cluster-group-routing-endpoints).
+
+      ### Active Record at a DB cluster group routing endpoint
+
+      Active Record sends setup statements on every new connection, and a DB cluster group routing endpoint rejects some of them.
+      Both failures below also happen with the stock Active Record adapters and no wrapper.
+      Data group endpoints are not affected, because they connect to a DB cluster directly.
+
+      | Adapter | Error | Workaround |
+      | --- | --- | --- |
+      | `aws_postgresql` | `PG::FeatureNotSupported: APG catalog query rewrite is not yet supported` | None through Active Record |
+      | `aws_mysql2`, `aws_trilogy` | `Variable 'sql_mode' can't be set to the value of 'CONCAT(...)'` | Set a literal `sql_mode` under `variables` |
+
+      **PostgreSQL:** the `aws_postgresql` adapter queries the `pg_type` system catalog to build its type map, and the routing layer does not support system catalog queries.
+      No Active Record setting skips the query, so there is no workaround through Active Record.
+      Connecting with the wrapper directly, through `WrapperPgConnection`, works.
+
+      **MySQL:** the `aws_mysql2` and `aws_trilogy` adapters set `sql_mode` to an expression built from `@@sql_mode`, and the routing layer accepts only a literal value.
+      Set a literal `sql_mode` under `variables`:
+
+      ```yaml
+      # config/database.yml
+      production:
+        adapter: aws_mysql2
+        host: <cluster-group-name>.rw-<XYZ>.db-cluster-group.<region>.rds.amazonaws.com
+        username: '<username>'
+        password: '<password>'
+        ssl_mode: required
+        wrapper_plugins: ''
+        variables:
+          sql_mode: STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO
+      ```
 
 # Endpoint reference list shown on the URL-type page.
 endpointReference:
@@ -149,6 +205,12 @@ endpointReference:
   - label: DB Shard Group Endpoint (Aurora Limitless)
     pattern: "<shard-group-name>.shardgrp-<XYZ>.<region>.rds.amazonaws.com"
     url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/limitless-shard.html
+  - label: Aurora Data Group Endpoint (preview)
+    pattern: "<data-group-endpoint-name>.<XYZ>.data-group.<region>.rds.amazonaws.com"
+    url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-data-groups-endpoints.html
+  - label: Aurora DB Cluster Group Routing Endpoint (preview)
+    pattern: "<cluster-group-name>.rw-<XYZ>.db-cluster-group.<region>.rds.amazonaws.com"
+    url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/databaseclustergroups-connection-management.html
   - label: IP address
     pattern: "IPv4 or IPv6, for example 8.8.0.0"
     url: https://en.wikipedia.org/wiki/IP_address
@@ -195,6 +257,8 @@ endpointColumns:
   - RDS Multi-AZ DB Cluster Reader Endpoint
   - RDS Proxy Endpoint
   - DB Shard Group Endpoint (Aurora Limitless)
+  - Aurora Data Group Endpoint
+  - Aurora DB Cluster Group Routing Endpoint
   - IP address
   - User custom domain (CNAME alias)
 
@@ -281,6 +345,8 @@ endpoints:
     RDS Multi-AZ DB Cluster Reader Endpoint: { value: no, reason: customEndpointOnlyCustom }
     RDS Proxy Endpoint: { value: no, reason: customEndpointOnlyCustom }
     DB Shard Group Endpoint (Aurora Limitless): { value: no, reason: customEndpointOnlyCustom }
+    Aurora Data Group Endpoint: { value: no, reason: customEndpointOnlyCustom }
+    Aurora DB Cluster Group Routing Endpoint: { value: no, reason: customEndpointOnlyCustom }
     IP address: { value: no, reason: customEndpointOnlyCustom }
     User custom domain (CNAME alias): { value: no, reason: customEndpointOnlyCustom }
   failover2:
@@ -293,6 +359,8 @@ endpoints:
     RDS Multi-AZ DB Cluster Reader Endpoint: { value: yes }
     RDS Proxy Endpoint: { value: yes }
     DB Shard Group Endpoint (Aurora Limitless): { value: no, reason: failoverNotLimitless }
+    Aurora Data Group Endpoint: { value: no, reason: dataGroupMoves }
+    Aurora DB Cluster Group Routing Endpoint: { value: no, reason: routingLayerNoTopology }
     IP address: { value: yes, noteRef: failoverNeedsHostPattern }
     User custom domain (CNAME alias): { value: yes, noteRef: failoverNeedsHostPattern }
   gdbFailover:
@@ -305,6 +373,8 @@ endpoints:
     RDS Multi-AZ DB Cluster Reader Endpoint: { value: yes }
     RDS Proxy Endpoint: { value: no, reason: proxyDoesOwnFailover }
     DB Shard Group Endpoint (Aurora Limitless): { value: no, reason: gdbNotLimitless }
+    Aurora Data Group Endpoint: { value: no, reason: dataGroupMoves }
+    Aurora DB Cluster Group Routing Endpoint: { value: no, reason: routingLayerNoTopology }
     IP address: { value: yes, noteRef: gdbNeedsHostPattern }
     User custom domain (CNAME alias): { value: yes, noteRef: gdbNeedsHostPattern }
   iam:
@@ -317,6 +387,8 @@ endpoints:
     RDS Multi-AZ DB Cluster Reader Endpoint: { value: yes }
     RDS Proxy Endpoint: { value: yes }
     DB Shard Group Endpoint (Aurora Limitless): { value: yes }
+    Aurora Data Group Endpoint: { value: yes }
+    Aurora DB Cluster Group Routing Endpoint: { value: no, reason: iamNotAtRoutingEndpoint }
     IP address: { value: yes, noteRef: iamNeedsHostOverride }
     User custom domain (CNAME alias): { value: yes, noteRef: iamNeedsHostOverride }
   autoReadWriteSplitting:
@@ -329,6 +401,8 @@ endpoints:
     RDS Multi-AZ DB Cluster Reader Endpoint: { value: yes }
     RDS Proxy Endpoint: { value: no, reason: rwNeedsTopology }
     DB Shard Group Endpoint (Aurora Limitless): { value: no, reason: rwNeedsTopology }
+    Aurora Data Group Endpoint: { value: no, reason: dataGroupMoves }
+    Aurora DB Cluster Group Routing Endpoint: { value: no, reason: routingLayerNoTopology }
     IP address: { value: yes, noteRef: failoverNeedsHostPattern }
     User custom domain (CNAME alias): { value: yes, noteRef: failoverNeedsHostPattern }
   awsSecretsManager:
@@ -341,6 +415,8 @@ endpoints:
     RDS Multi-AZ DB Cluster Reader Endpoint: { value: yes }
     RDS Proxy Endpoint: { value: yes }
     DB Shard Group Endpoint (Aurora Limitless): { value: yes }
+    Aurora Data Group Endpoint: { value: yes }
+    Aurora DB Cluster Group Routing Endpoint: { value: yes }
     IP address: { value: yes, noteRef: secretsNeedsRegion }
     User custom domain (CNAME alias): { value: yes, noteRef: secretsNeedsRegion }
   federatedAuth:
@@ -353,6 +429,8 @@ endpoints:
     RDS Multi-AZ DB Cluster Reader Endpoint: { value: yes }
     RDS Proxy Endpoint: { value: yes }
     DB Shard Group Endpoint (Aurora Limitless): { value: yes }
+    Aurora Data Group Endpoint: { value: yes }
+    Aurora DB Cluster Group Routing Endpoint: { value: no, reason: iamNotAtRoutingEndpoint }
     IP address: { value: yes, noteRef: iamNeedsHostOverride }
     User custom domain (CNAME alias): { value: yes, noteRef: iamNeedsHostOverride }
   oktaAuth:
@@ -365,6 +443,8 @@ endpoints:
     RDS Multi-AZ DB Cluster Reader Endpoint: { value: yes }
     RDS Proxy Endpoint: { value: yes }
     DB Shard Group Endpoint (Aurora Limitless): { value: yes }
+    Aurora Data Group Endpoint: { value: yes }
+    Aurora DB Cluster Group Routing Endpoint: { value: no, reason: iamNotAtRoutingEndpoint }
     IP address: { value: yes, noteRef: iamNeedsHostOverride }
     User custom domain (CNAME alias): { value: yes, noteRef: iamNeedsHostOverride }
   initialConnection:
@@ -377,6 +457,8 @@ endpoints:
     RDS Multi-AZ DB Cluster Reader Endpoint: { value: yes }
     RDS Proxy Endpoint: { value: no, reason: initialConnNeedsClusterEndpoint }
     DB Shard Group Endpoint (Aurora Limitless): { value: no, reason: initialConnNeedsClusterEndpoint }
+    Aurora Data Group Endpoint: { value: no, reason: dataGroupMoves }
+    Aurora DB Cluster Group Routing Endpoint: { value: no, reason: routingLayerNoTopology }
     IP address: { value: no, reason: initialConnNeedsClusterEndpoint }
     User custom domain (CNAME alias): { value: no, reason: initialConnNeedsClusterEndpoint }
   bg:
@@ -389,6 +471,8 @@ endpoints:
     RDS Multi-AZ DB Cluster Reader Endpoint: { value: no, reason: bgNotMultiAzCluster }
     RDS Proxy Endpoint: { value: yes }
     DB Shard Group Endpoint (Aurora Limitless): { value: no, reason: bgNotLimitless }
+    Aurora Data Group Endpoint: { value: no, reason: dataGroupMoves }
+    Aurora DB Cluster Group Routing Endpoint: { value: no, reason: routingLayerNoTopology }
     IP address: { value: yes, noteRef: bgNeedsRdsEndpoint }
     User custom domain (CNAME alias): { value: no, reason: bgNotCname }
 

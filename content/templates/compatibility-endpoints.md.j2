@@ -23,6 +23,10 @@ This page is part of the [Compatibility Guide](../compatibility) and explains pl
 | {{ m.plugin_label(p, 1) }} | {% for c in compat.ep_columns %}{{ m.cell(compat.ep[p.code][c]) }} | {% endfor %}
 
 {% endfor %}
+{% for block in compat.ep_sections %}
+
+{{ block }}
+{% endfor %}
 
 ## Notes
 

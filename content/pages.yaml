@@ -210,6 +210,15 @@ pages:
     template: plugin-read-write-splitting
     contextProfile: plugins
 
+  - id: using-plugins-connection-lifetime
+    path: using-plugins/connection-lifetime
+    title: Connection Lifetime Plugin
+    category: Using Plugins
+    wrappers: [ruby]
+    parent: overview
+    template: plugin-kms-encryption
+    contextProfile: plugins
+
   # ---------------------------------------------------------------------------
   # Cross-cutting configuration, shared by several plugins.
   # ---------------------------------------------------------------------------

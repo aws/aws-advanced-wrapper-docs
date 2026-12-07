@@ -377,6 +377,7 @@ def _profile_compatibility(page, wid, regs):
             "ep": ep_rows,
             "db_notes": db_notes,
             "ep_notes": ep_notes,
+            "ep_sections": (reg.get("endpointSections", {}) or {}).get(wid, []),
             "cross": cross,
             "cross_tables": cross_tables,
             "cross_notes": notes,

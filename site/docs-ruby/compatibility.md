@@ -21,4 +21,4 @@ Legend: ✅ compatible · ❌ not compatible · blank = no constraint recorded.
 These plugins record no database-type, endpoint, or cross-plugin constraints:
 
 - [`kms_encryption`](./using-plugins/kms-encryption) — Transparent column-level encryption using AWS KMS. Not supported with the `trilogy` driver (it has no prepared statements); use `mysql2` or `pg`.
-- [`connection_lifetime`](./using-plugins/connection-lifetime) — Replaces or closes a connection once it has been open for `connection_lifetime_sec`, checked before the next call that reaches the database.
+- [`connection_lifetime`](./using-plugins/connection-lifetime) — Replaces or closes a connection once it has been open for its configured maximum lifetime, checked before the next call that reaches the database.

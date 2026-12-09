@@ -3,13 +3,13 @@ title: Connection Lifetime Plugin
 ---
 
 The Connection Lifetime Plugin limits how long the wrapper uses one database connection.
-Once a connection has been open for `connection_lifetime_sec`, the next call that reaches the database either replaces it with a new connection to the host you configured, or closes it.
+Once a connection has been open for the configured maximum lifetime, the next call that reaches the database either replaces it with a new connection to the host you configured, or closes it.
 
 :::warning The plugin drops connections that still work
 The plugin acts on the age of a connection alone and never checks whether the connection is healthy, so it closes or replaces connections that are fully usable.
 The call that finds the connection expired is **not run**: it raises one of the [connection lifetime errors](#errors) instead, so your application sees an error on a connection that was working.
 Enable the plugin only when a connection must not outlive a fixed age, such as behind an [Aurora DB cluster group routing endpoint](#aurora-db-cluster-group-routing-endpoints), and handle the errors it raises.
-If you connect through Active Record, prefer its own pool settings first; see [With Active Record](#with-active-record).
+If your connection pool can retire connections by age, prefer that setting first.
 :::
 
 
@@ -24,6 +24,7 @@ Version 1.2.0
 The routing layer behind a [database cluster group for Aurora](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/databaseclustergroups.html) routing endpoint closes every client connection 12 hours after it opened, even a connection in steady use.
 A connection also stays on the router it opened on, so only new connections reach routers that the routing layer adds as it scales.
 AWS recommends retiring connections well before the 12-hour limit, for example after 30 minutes, so that they pick up changes in the routing layer and in the member clusters.
+The routing layer also closes a connection after 30 minutes without traffic.
 See [Managing connections](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/databaseclustergroups-connection-management.html).
 
 The plugin enforces that limit for connections your application holds outside a pool, or holds for longer than a pool setting can reach:
@@ -87,11 +88,12 @@ See [Active Record at a DB cluster group routing endpoint](../compatibility/endp
 Add the plugin code `connection_lifetime` to the `wrapper_plugins` parameter.
 
 ```ruby
-conn = AwsAdvancedRubyDriverWrapper::WrapperPgConnection.new(
-  host: "my-cluster.cluster-xyz.us-east-1.rds.amazonaws.com",
-  dbname: "mydb",
-  wrapper_plugins: "connection_lifetime,failover,initial_connection",
-  connection_lifetime_sec: 3600 # seconds
+conn = AwsAdvancedRubyDriverWrapper::WrapperMysql2Client.new(
+  host: "<cluster-group-name>.rw-<XYZ>.db-cluster-group.<region>.rds.amazonaws.com",
+  username: "<username>",
+  password: "<password>",
+  wrapper_plugins: "connection_lifetime",
+  connection_lifetime_sec: 1800 # seconds
 )
 
 ```
@@ -102,8 +104,8 @@ Verify plugin compatibility within your Ruby configuration using the [compatibil
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `connection_lifetime_sec` | Float | Yes | none | Maximum age of a connection. The value must be a positive number of seconds, not milliseconds. A missing value raises `AwsError`, zero or a negative number raises `ArgumentError`, and a non-numeric value raises `TypeError` when the connection is set up. *(sec)*<br/><br/>Example: `1800` |
-| `connection_lifetime_action` | String | No | `reconnect` | What the plugin does with an expired connection: `reconnect` replaces it with a new connection to the host in the original configuration, and `close` closes it for good. Letter case is ignored, and any other value raises `AwsError`.<br/><br/>Example: `close` |
+| `connection_lifetime_sec` | Float | Yes | none | Maximum age of a connection. The value is required and must be a positive number. A missing or invalid value raises an error when the connection is set up. *(sec)*<br/><br/>Example: `1800` |
+| `connection_lifetime_action` | String | No | `reconnect` | What the plugin does with an expired connection: `reconnect` replaces it with a new connection to the host in the original configuration, and `close` closes it for good. Letter case is ignored, and any other value raises an error when the connection is set up.<br/><br/>Example: `close` |
 
 ## How expiration works
 
@@ -113,9 +115,12 @@ Verify plugin compatibility within your Ruby configuration using the [compatibil
 - Inside a transaction the plugin takes no action: the call runs on the expired connection, and the action is taken on the first call after the transaction ends. The wait does not reset the lifetime.
 - Calls that release the connection, or something held on it, never trigger the action, so you can always dispose of an expired connection. These are `close`, closing a statement, and, depending on the driver, freeing a result, `abandon_results!`, `discard_results`, `lo_close`, `close_prepared` and `close_portal`.
 - The `pg` `reset`, `reset_start` and `reset_poll` calls reopen the connection in place, so they are never refused either. A connection that is open again afterwards starts a new lifetime.
+- Calls that finish an operation the server has already received are never refused, because the statement has already run and must not be reported as not run. These are `get_result`, `get_last_result`, `consume_input`, `block` and the COPY data calls for `pg`, `async_result`, `next_result`, `more_results?`, `store_result` and iterating a result for `mysql2`, and `next_result` for `trilogy`. The action falls on the next call that starts a new operation.
 - The plugin always runs first in the plugin chain. Monitoring connections that other plugins open are not affected.
 
 ## Errors
+
+A missing or invalid `connection_lifetime_sec`, or a `connection_lifetime_action` other than `reconnect` or `close`, raises `AwsAdvancedRubyDriverWrapper::Errors::AwsError` when the connection is set up.
 
 Each action raises an error, and the call that found the connection expired is not run.
 All three errors are in `AwsAdvancedRubyDriverWrapper::Errors` and are subclasses of `ConnectionLifetimeError`, so `rescue ConnectionLifetimeError` catches every outcome.
@@ -137,4 +142,5 @@ Through the `aws_postgresql`, `aws_mysql2` and `aws_trilogy` adapters:
 
 - `ConnectionLifetimeSuccessError` is handled like `FailoverSuccessError`: the adapter clears its prepared statement cache, applies its session settings again, and re-raises the error unchanged. Active Record does not retry it, so the request or job that hit it fails unless your code rescues it and retries.
 - `ConnectionLifetimeExpiredError` and `ConnectionLifetimeFailedError` are translated to `ActiveRecord::ConnectionFailed`, and the connection is marked broken, so Active Record reconnects it on next use.
+- Under `aws_postgresql`, the same applies when the plugin acts during Active Record's own connection check (`active?`) or reset (`reset!`). After a replacement, `active?` returns `true` and `reset!` completes on the new connection, while after `close` or a failed replacement, `active?` returns `false` and `reset!` raises `ActiveRecord::ConnectionFailed`.
 

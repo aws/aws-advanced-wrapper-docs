@@ -531,6 +531,20 @@ strings tagged with their real encoding rather than as binary.
 :::
 
 
+## Resource lifecycle
+
+The plugin's data key cache and metadata manager are shared across all
+connections in the process that use the same encryption configuration. The first
+connection with a given configuration initializes the shared resources; subsequent
+connections with the same configuration join them, so there are no duplicate
+background refresh threads per connection.
+
+Shared resources are released only when the last connection that uses them is
+closed. Close connections explicitly (or let a connection pool manage them) to
+ensure background threads are stopped promptly.
+:::
+
+
 ## Enforce encryption in the database
 
 A database-side HMAC-validation trigger is required on every encrypted

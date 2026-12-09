@@ -153,6 +153,10 @@ In addition to parameters for the underlying database driver, configure the foll
 ### Host pattern
 
 When connecting through an IP address, CNAME, custom domain, or another endpoint that does not contain a recognizable RDS instance pattern, set `{{ enhanced.wrappers[wrapper_id].hostPatternParam }}`. Use `?` as the placeholder for the DB instance identifier. For example, if instance endpoints follow `instanceIdentifier.customHost`, use `?.customHost` as the pattern. The wrapper uses this pattern to build per-instance endpoints while it discovers topology.
+{% if enhanced.wrappers[wrapper_id].hostPatternMissingNote %}
+
+{{ enhanced.wrappers[wrapper_id].hostPatternMissingNote }}
+{%- endif %}
 
 :::warning
 When using a CNAME or custom domain, set both the instance host pattern and the cluster identifier. Without the pattern, topology discovery cannot construct resolvable per-instance hostnames.

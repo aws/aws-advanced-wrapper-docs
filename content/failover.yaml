@@ -311,7 +311,7 @@ parameters:
     spellings:
       ruby:
         name: cluster_instance_host_pattern
-        required: "If connecting using an IP address or custom domain URL: Yes<br/><br/>Otherwise: No"
+        required: "If connecting to an Aurora or RDS Multi-AZ DB cluster using an IP address or custom domain URL: Yes<br/><br/>Otherwise: No"
         defaultNote: "auto-derived"
 
 errors:
@@ -321,7 +321,7 @@ errors:
     reusable: "No"
     action: "Failover could not find a new instance. Wait until the server is available, then reconnect."
     detail:
-      ruby: "The original connection failed, and the wrapper could not reconnect to a new instance before the failover attempt ended. Wait until the server is available, then reconnect."
+      ruby: "The original connection failed, and the wrapper could not reconnect to a new instance before the failover attempt ended. Wait until the server is available, then reconnect. If the message starts with `Failover is not possible` and names `cluster_instance_host_pattern`, the connection host is not a recognized RDS endpoint and the pattern is not set, so the wrapper cannot build DB instance hosts. Set `cluster_instance_host_pattern` instead of retrying."
   - concept: failoverSuccess
     ruby: "FailoverSuccessError"
     connectionValid: "Yes"
@@ -386,6 +386,23 @@ enhanced:
       availableSince: "1.0.0 (default plugin)"
       compatibilityGuide: "./compatibility"
       hostPatternParam: cluster_instance_host_pattern
+      hostPatternMissingNote: |
+        The wrapper checks for a missing pattern when a connection opens, once it has identified the
+        database as an Aurora or RDS Multi-AZ DB cluster. A single RDS instance or a community database behind an
+        IP address does not need the pattern, so it is not affected. If the connection host is not a
+        recognized RDS endpoint and `cluster_instance_host_pattern` is not set, the wrapper logs a warning
+        once per host and the connection opens. The warning names the host and the two fixes: set
+        `cluster_instance_host_pattern` (for example, `?.XXX.us-east-1.rds.amazonaws.com`), or remove
+        `failover` from `wrapper_plugins` (when `wrapper_plugins` is not set, `failover` comes from the
+        default plugin list).
+
+        If a failover starts in this configuration, it raises `FailoverFailedError` immediately, with the
+        same explanation as the warning, instead of retrying instance hosts that can't be resolved until
+        `failover_timeout_sec` passes.
+
+        If bare instance identifiers resolve in your environment, for example through a DNS search domain,
+        set `cluster_instance_host_pattern: "?"`. An explicitly set pattern turns off both the warning and
+        the immediate failure, so failover connects to the bare instance identifiers as before.
       monitoringPrefix: "topology_monitoring_"
       connectSnippet: |
         require 'aws_advanced_ruby_driver_wrapper/postgresql'
@@ -426,10 +443,10 @@ enhanced:
       spellings:
         ruby:
           name: cluster_instance_host_pattern
-          required: "Required for IP addresses and custom domains; otherwise No"
+          required: "Required for IP addresses and custom domains in front of an Aurora or RDS Multi-AZ DB cluster; otherwise No"
           defaultNote: "auto-derived for recognizable RDS endpoints"
       description:
-        ruby: "Pattern used to build instance endpoints when the connection host is not a recognizable RDS endpoint. Use `?` as the instance identifier placeholder."
+        ruby: "Pattern used to build instance endpoints when the connection host is not a recognizable RDS endpoint. Use `?` as the instance identifier placeholder. If the connection host is not a recognized RDS endpoint and this is not set on an Aurora or RDS Multi-AZ DB cluster, the wrapper logs a warning when the connection opens, and failover raises `FailoverFailedError` immediately. Set it to `?` if bare instance identifiers resolve in your environment. See [Host pattern](#host-pattern)."
     - concept: clusterTopologyRefreshRate
       type: integer
       unitTrap: true

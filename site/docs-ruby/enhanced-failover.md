@@ -154,7 +154,7 @@ In addition to parameters for the underlying database driver, configure the foll
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `failover_mode` | String | No | depends on URL | Defines the target role during failover: `strict_writer`, `reader_or_writer`, or `strict_reader`. A read-only cluster endpoint defaults to `reader_or_writer`; other URLs default to `strict_writer`. |
-| `cluster_instance_host_pattern` | String | Required for IP addresses and custom domains; otherwise No | auto-derived for recognizable RDS endpoints | Pattern used to build instance endpoints when the connection host is not a recognizable RDS endpoint. Use `?` as the instance identifier placeholder. |
+| `cluster_instance_host_pattern` | String | Required for IP addresses and custom domains in front of an Aurora or RDS Multi-AZ DB cluster; otherwise No | auto-derived for recognizable RDS endpoints | Pattern used to build instance endpoints when the connection host is not a recognizable RDS endpoint. Use `?` as the instance identifier placeholder. If the connection host is not a recognized RDS endpoint and this is not set on an Aurora or RDS Multi-AZ DB cluster, the wrapper logs a warning when the connection opens, and failover raises `FailoverFailedError` immediately. Set it to `?` if bare instance identifiers resolve in your environment. See [Host pattern](#host-pattern). |
 | `cluster_topology_refresh_rate_sec` | Float | No | `5.0` | Regular interval at which the topology monitor refreshes the cluster when it is stable. *(sec)* |
 | `failover_timeout_sec` | Float | No | `300.0` | Maximum time allowed to reconnect to a new writer or reader after failover starts. *(sec)* |
 | `cluster_topology_high_refresh_rate_sec` | Float | No | `0.1` | Interval between topology updates during the high-rate period after a new writer is detected. *(sec)* |
@@ -166,6 +166,23 @@ In addition to parameters for the underlying database driver, configure the foll
 ### Host pattern
 
 When connecting through an IP address, CNAME, custom domain, or another endpoint that does not contain a recognizable RDS instance pattern, set `cluster_instance_host_pattern`. Use `?` as the placeholder for the DB instance identifier. For example, if instance endpoints follow `instanceIdentifier.customHost`, use `?.customHost` as the pattern. The wrapper uses this pattern to build per-instance endpoints while it discovers topology.
+
+The wrapper checks for a missing pattern when a connection opens, once it has identified the
+database as an Aurora or RDS Multi-AZ DB cluster. A single RDS instance or a community database behind an
+IP address does not need the pattern, so it is not affected. If the connection host is not a
+recognized RDS endpoint and `cluster_instance_host_pattern` is not set, the wrapper logs a warning
+once per host and the connection opens. The warning names the host and the two fixes: set
+`cluster_instance_host_pattern` (for example, `?.XXX.us-east-1.rds.amazonaws.com`), or remove
+`failover` from `wrapper_plugins` (when `wrapper_plugins` is not set, `failover` comes from the
+default plugin list).
+
+If a failover starts in this configuration, it raises `FailoverFailedError` immediately, with the
+same explanation as the warning, instead of retrying instance hosts that can't be resolved until
+`failover_timeout_sec` passes.
+
+If bare instance identifiers resolve in your environment, for example through a DNS search domain,
+set `cluster_instance_host_pattern: "?"`. An explicitly set pattern turns off both the warning and
+the immediate failure, so failover connects to the bare instance identifiers as before.
 
 :::warning
 When using a CNAME or custom domain, set both the instance host pattern and the cluster identifier. Without the pattern, topology discovery cannot construct resolvable per-instance hostnames.
@@ -206,7 +223,7 @@ a specific **error class**.
 
 ### FailoverFailedError
 
-The original connection failed, and the wrapper could not reconnect to a new instance before the failover attempt ended. Wait until the server is available, then reconnect.
+The original connection failed, and the wrapper could not reconnect to a new instance before the failover attempt ended. Wait until the server is available, then reconnect. If the message starts with `Failover is not possible` and names `cluster_instance_host_pattern`, the connection host is not a recognized RDS endpoint and the pattern is not set, so the wrapper cannot build DB instance hosts. Set `cluster_instance_host_pattern` instead of retrying.
 
 ### FailoverSuccessError
 

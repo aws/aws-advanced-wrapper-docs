@@ -528,6 +528,25 @@ To avoid these limitations, use a UTF-8 connection (`client_encoding: 'UTF8'`
 on PostgreSQL, `encoding: 'utf8mb4'` on MySQL, which are the defaults for
 most setups), give encrypted tables and columns ASCII names, and pass SQL as
 strings tagged with their real encoding rather than as binary.
+
+
+## Resource lifecycle
+
+The plugin's data key cache and metadata manager are shared across all
+connections in the process that use the same encryption configuration. The first
+connection with a given configuration initializes the shared resources; subsequent
+connections with the same configuration join them, so there are no duplicate
+background refresh threads per connection.
+
+Shared resources are released only when the last connection that uses them is
+closed. Close connections explicitly (or let a connection pool manage them) to
+ensure background threads are stopped promptly.
+
+Connections that are discarded without an explicit `close` — for example,
+connections that ActiveRecord discards with `discard!` after a process fork
+(as Puma and Unicorn do before each worker) — also release their share of the
+shared resources. Background threads do not leak into child processes when the
+parent's connections are discarded in this way.
 :::
 
 

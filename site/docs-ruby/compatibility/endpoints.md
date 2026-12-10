@@ -109,7 +109,7 @@ production:
 
 [^5]: The routing endpoint connects to an AWS-managed routing layer that sends each statement to the writer instance of the member cluster that holds the data. It exposes no instance topology and rejects most catalog queries, so there is nothing for this plugin to act on. To use the plugin, connect to a member cluster's own endpoints instead.
 
-[^6]: Supported, but the wrapper cannot recognize an IP address or custom domain as an RDS endpoint, so set `cluster_instance_host_pattern` (using `?` as the instance-identifier placeholder) so topology can build per-instance endpoints; set the cluster identifier as well when using a custom domain.
+[^6]: Supported, but the wrapper cannot recognize an IP address or custom domain as an RDS endpoint, so set `cluster_instance_host_pattern` (using `?` as the instance-identifier placeholder) so topology can build per-instance endpoints; set the cluster identifier as well when using a custom domain. Without the pattern, the wrapper logs a warning when the connection opens, and failover raises `FailoverFailedError` immediately.
 
 [^7]: Aurora Limitless shard groups manage their own routing; the global database failover plugin does not operate on the Limitless shard-group endpoint.
 

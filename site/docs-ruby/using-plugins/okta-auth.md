@@ -192,19 +192,18 @@ and on the direct client `ssl_mode` must be an integer constant
 (`ssl_mode: Trilogy::SSL_VERIFY_IDENTITY`), not a string. See
 [Configuring TLS/SSL](../configuring-tls).
 
-For the full picture, see [Configuring TLS/SSL](../configuring-tls).
+  For the full picture, see [Configuring TLS/SSL](../configuring-tls).
+- |
+  ## Token caching
 
+  The plugin caches the IAM authentication token it generates, keyed by region,
+  host, port, database user, IdP endpoint, IdP username, IdP password, and the
+  identity of the temporary AWS credentials obtained from the SAML assertion. A
+  cached token is reused until `iam_expiration_sec` elapses or until 60 seconds
+  before the token's own 15-minute expiry, whichever comes first. If a login error
+  occurs with a cached token, the plugin fetches a fresh one and retries once.
 
-## Token caching
-
-The plugin caches the IAM authentication token it generates, keyed by region,
-host, port, database user, IdP endpoint, IdP username, IdP password, and the
-identity of the temporary AWS credentials obtained from the SAML assertion. A
-cached token is reused until `iam_expiration_sec` elapses or until 60 seconds
-before the token's own 15-minute expiry, whichever comes first. If a login error
-occurs with a cached token, the plugin fetches a fresh one and retries once.
-
-The token cache is shared by every connection in the process that uses the
-`iam`, `federated_auth`, or `okta` plugin; see `iam_expiration_sec` for details
-on how the shared lifetime is set.
+  The token cache is shared by every connection in the process that uses the
+  `iam`, `federated_auth`, or `okta` plugin; see `iam_expiration_sec` for details
+  on how the shared lifetime is set.
 

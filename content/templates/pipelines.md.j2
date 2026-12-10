@@ -7,8 +7,14 @@ title: {{ page_title }}
 
 A pipeline corresponds to a method that plugins can [subscribe](./loadable-plugins#subscribed-methods) to. Only the plugins subscribed to that pipeline take part in it — a call is routed left-to-right through each subscribed plugin and finally to `{{ dg.diagram.terminusPlugin }}`, which performs the underlying work. Each plugin can run logic before and after handing off to the next plugin.
 
-The diagram shows the **connect** and **execute** pipelines. `Plugin A` and `Plugin B` stand in for whichever plugins are subscribed to that pipeline; a given plugin only appears in the pipelines it actually subscribes to.
+{% if wrapper_id == 'rust' %}The diagram shows one pipeline; the **connect** and **execute** pipelines both take this shape. {% else %}The diagram shows the **connect** and **execute** pipelines. {% endif %}`Plugin A` and `Plugin B` stand in for whichever plugins are subscribed to that pipeline; a given plugin only appears in the pipelines it actually subscribes to.
 
+{% if wrapper_id == 'rust' %}
+![A plugin pipeline, in which the plugin manager calls each subscribed plugin in turn down to DefaultConnectionPlugin and the result comes back the same way.](/img/rust/pipelines.svg#gh-light-mode-only)
+![A plugin pipeline, in which the plugin manager calls each subscribed plugin in turn down to DefaultConnectionPlugin and the result comes back the same way.](/img/rust/pipelines-dark.svg#gh-dark-mode-only)
+
+*The connect (`open`) and execute (`execute`) pipelines both take this shape: the plugin manager calls each subscribed plugin in order, and the result returns through each one, so a plugin can run logic both before and after the next plugin.*
+{% else %}
 ```mermaid
 flowchart LR
   pm["{{ dg.pluginManagerTitle }}"]
@@ -39,6 +45,7 @@ flowchart LR
     e0 -.->|result| pm
   end
 ```
+{% endif %}
 
 The dashed **result** arrows show the return path: once `{{ dg.diagram.terminusPlugin }}` does the underlying work, the result travels back out through each plugin, so a plugin can also run logic after the next plugin returns.
 
@@ -58,7 +65,7 @@ The connect pipeline performs any additional setup or post connection steps requ
 
 The most common usage of the connect pipeline is to fetch extra credentials from external locations.
 
-An example would be the IAM connection plugin. The IAM connection plugin generates an IAM authentication token to be used when establishing a connection. Since authentication is only required when establishing a {{ dg.connectionShort }} and not required for any subsequent execution, the IAM authentication plugin only needs to implement the connect pipeline{% if wrapper_id == 'ruby' %}s (`connect` and `internal_connect`){% endif %}.
+An example would be the IAM connection plugin. The IAM connection plugin generates an IAM authentication token to be used when establishing a connection. Since authentication is only required when establishing a {{ dg.connectionShort }} and not required for any subsequent execution, the IAM authentication plugin only needs to implement the connect pipeline{% if wrapper_id == 'ruby' %}s (`connect` and `internal_connect`){% elif wrapper_id == 'rust' %}s (`open` and `force_open`){% endif %}.
 
 ## {{ dg.secondConnectHeading }}
 

@@ -189,7 +189,7 @@ def _profile_compatibility(page, wid, regs):
                     "code": code,
                     "page": entry.get("page"),
                     "deprecated": bool(entry.get("deprecated")),
-                    "description": entry.get("description", ""),
+                    "description": _scn_text(entry.get("description", ""), wid) or "",
                 }
             )
         return out
@@ -313,7 +313,8 @@ def _profile_compatibility(page, wid, regs):
     # exactly once regardless of plugin count.
     #
     # Every incompatible cell gets a footnote number assigned in reading order
-    # (first table top-to-bottom, then the next), collected into `notes`.
+    # (first table top-to-bottom, then the next), collected into `notes`. Cells
+    # that resolve to the same reason share one footnote, as in the other matrices.
     CROSS_TABLE_COLUMNS = 4  # columns per cross-plugin table
     order = list(all_plugins)
     pos = {p["code"]: i for i, p in enumerate(order)}
@@ -512,6 +513,8 @@ def _profile_plugins(page, wid, regs):
             return value.get(wid, default)
         return value if value is not None else default
 
+    # Prose fields are either one string shared by every wrapper or a mapping
+    # keyed by wrapper id; `by_wrapper` resolves both (absent -> None).
     plugin = {
         "key": page_key,
         "code": (entry.get("code") or {}).get(wid),
@@ -522,10 +525,14 @@ def _profile_plugins(page, wid, regs):
         "hostRequirement": by_wrapper("hostRequirement"),
         "secretData": by_wrapper("secretData"),
         "globalDatabases": by_wrapper("globalDatabases"),
+        "authWarning": by_wrapper("authWarning"),
+        "featureFlag": (entry.get("featureFlag") or {}).get(wid),
+        "idpName": by_wrapper("idpName"),
+        "modeTerms": by_wrapper("modeTerms"),
         "serverSideEnforcement": by_wrapper("serverSideEnforcement"),
         "hardening": by_wrapper("hardening"),
         "adminUtility": (entry.get("adminUtility") or {}).get(wid),
-        "supported": entry.get("supported"),
+        "supported": by_wrapper("supported"),
         "enableSnippet": (entry.get("enableSnippet") or {}).get(wid),
         "monitoringPrefix": (entry.get("monitoringPrefix") or {}).get(wid),
         "monitoringSnippet": (entry.get("monitoringSnippet") or {}).get(wid),
@@ -724,7 +731,10 @@ def main():
 
     manifest = {"wrappers": [], "pages": {}}
     for wid, wmeta in wrappers.items():
-        manifest["wrappers"].append({"id": wid, "label": wmeta["label"], "fullLabel": wmeta["fullLabel"]})
+        entry = {"id": wid, "label": wmeta["label"], "fullLabel": wmeta["fullLabel"]}
+        if wmeta.get("apiReference"):
+            entry["apiReference"] = wmeta["apiReference"]
+        manifest["wrappers"].append(entry)
 
     # Sidebar accumulation: per wrapper, ordered list of {category, id, path, title}
     sidebar_items = {wid: [] for wid in wrappers}

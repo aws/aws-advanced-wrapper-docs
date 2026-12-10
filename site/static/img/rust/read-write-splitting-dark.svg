@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 616" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="read-write-splitting-dark-title read-write-splitting-dark-desc" id="read-write-splitting-dark-root">
+        <title id="read-write-splitting-dark-title">How a statement is routed</title>
+        <desc id="read-write-splitting-dark-desc">The Automatic Read/Write Splitting Plugin keeps an open transaction or a keep hint on the current instance, then follows a reader or writer hint, and otherwise sends read-only statements to a reader and everything else to the writer.</desc>
+        <defs>
+      <style>#read-write-splitting-dark-root { --color-paper:   #2d3142;
+      --color-ink:     #f5f5f5;
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace; }
+      #read-write-splitting-dark-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #read-write-splitting-dark-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#read-write-splitting-dark-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="read-write-splitting-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+          <marker id="read-write-splitting-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#2d3142"/>
+        <line x1="480" y1="80" x2="480" y2="112" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#read-write-splitting-dark-arrow)"/>
+        <line x1="620" y1="164" x2="720" y2="164" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#read-write-splitting-dark-arrow)"/>
+        <line x1="480" y1="216" x2="480" y2="268" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#read-write-splitting-dark-arrow)"/>
+        <path d="M 340,320 L 166,320 Q 158,320 158,328 L 158,372" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#read-write-splitting-dark-arrow-accent)"/>
+        <path d="M 620,320 L 794,320 Q 802,320 802,328 L 802,372" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#read-write-splitting-dark-arrow)"/>
+        <line x1="480" y1="372" x2="480" y2="424" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#read-write-splitting-dark-arrow)"/>
+        <path d="M 340,476 L 166,476 Q 158,476 158,468 L 158,452" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#read-write-splitting-dark-arrow-accent)"/>
+        <path d="M 620,476 L 794,476 Q 802,476 802,468 L 802,452" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#read-write-splitting-dark-arrow)"/>
+        <rect x="656" y="158" width="28" height="12" rx="2" fill="#2d3142"/><text x="670" y="167" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">YES</text>
+        <rect x="488" y="236" width="22" height="12" rx="2" fill="#2d3142"/><text x="499" y="245" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">NO</text>
+        <rect x="212" y="314" width="74" height="12" rx="2" fill="#2d3142"/><text x="249" y="323" fill="#f08a59" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">READER HINT</text>
+        <rect x="674" y="314" width="74" height="12" rx="2" fill="#2d3142"/><text x="711" y="323" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">WRITER HINT</text>
+        <rect x="488" y="392" width="52" height="12" rx="2" fill="#2d3142"/><text x="514" y="401" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">NO HINT</text>
+        <rect x="235" y="470" width="28" height="12" rx="2" fill="#2d3142"/><text x="249" y="479" fill="#f08a59" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">YES</text>
+        <rect x="700" y="470" width="22" height="12" rx="2" fill="#2d3142"/><text x="711" y="479" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">NO</text>
+        <rect x="360" y="32" width="240" height="48" rx="20" fill="#f5f5f5" stroke="#f5f5f5" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <text x="480" y="51.5" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">SQL statement</text>
+        <text x="480" y="67.5" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">classified by sql_parser</text>
+        <polygon points="480,112 620,164 480,216 340,164" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+        <text x="480" y="152.0" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Open transaction</text>
+        <text x="480" y="167.0" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">or keep hint?</text>
+        <text x="480" y="183.0" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/*@keep*/</text>
+        <rect x="720" y="136" width="200" height="56" rx="20" fill="#f5f5f5" stroke="#f5f5f5" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <text x="820" y="159.5" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Stay on current</text>
+        <text x="820" y="175.5" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">no switch</text>
+        <polygon points="480,268 620,320 480,372 340,320" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+        <text x="480" y="308.0" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Reader or</text>
+        <text x="480" y="323.0" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">writer hint?</text>
+        <text x="480" y="339.0" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/*@reader*/  /*@writer*/</text>
+        <polygon points="480,424 620,476 480,528 340,476" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+        <text x="480" y="464.0" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Read-only</text>
+        <text x="480" y="479.0" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">statement?</text>
+        <text x="480" y="495.0" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">parsed, only reads</text>
+        <rect x="48" y="372" width="220" height="80" rx="6" fill="#f08a59" stroke="#f08a59" stroke-width="1" fill-opacity="0.08"/>
+        <text x="158" y="401.0" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Reader</text>
+        <text x="158" y="417.0" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">chosen by the host</text>
+        <text x="158" y="430.0" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">selection strategy</text>
+        <rect x="692" y="372" width="220" height="80" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+        <text x="802" y="394.5" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Writer</text>
+        <text x="802" y="410.5" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">writes, FOR UPDATE / SHARE,</text>
+        <text x="802" y="423.5" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">transaction and session</text>
+        <text x="802" y="436.5" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">statements, unparseable SQL</text>
+        <line x1="40" y1="556" x2="920" y2="556" stroke="#f5f5f5" stroke-width="0.8" stroke-opacity="0.10"/>
+        <text x="40" y="572" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+        <rect x="40" y="588" width="24" height="12" rx="6" fill="#f5f5f5" stroke="#f5f5f5" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <text x="72" y="597" fill="#bfc0c0" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Start / end</text>
+        <polygon points="153,594 165,588 177,594 165,600" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+        <text x="185" y="597" fill="#bfc0c0" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Decision</text>
+        <rect x="251" y="588" width="24" height="12" rx="2" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+        <text x="283" y="597" fill="#bfc0c0" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Target instance</text>
+        <line x1="383" y1="594" x2="407" y2="594" stroke="#f08a59" stroke-width="1.4" marker-end="url(#read-write-splitting-dark-arrow-accent)"/>
+        <text x="415" y="597" fill="#bfc0c0" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Read routing</text>
+        <line x1="501" y1="594" x2="525" y2="594" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#read-write-splitting-dark-arrow)"/>
+        <text x="533" y="597" fill="#bfc0c0" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Other routing</text>
+      </svg>

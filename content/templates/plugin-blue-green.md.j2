@@ -12,6 +12,12 @@ Version {{ plugin.availableSince }}
 {{ plugin.supported }}
 :::
 
+{% if wrapper_id == 'rust' %}
+![State diagram of the Blue/Green Deployment Plugin moving through Created, Preparation, In progress, Post and Completed, with a rollback path back to Created.](/img/rust/blue-green-phases.svg#gh-light-mode-only)
+![State diagram of the Blue/Green Deployment Plugin moving through Created, Preparation, In progress, Post and Completed, with a rollback path back to Created.](/img/rust/blue-green-phases-dark.svg#gh-dark-mode-only)
+
+*The plugin follows the switchover phases that RDS reports. During In progress it holds connections and queries to blue and green. During Post it routes blue host names to the matching green host names, and it returns to Created if the deployment rolls back. It always connects by host name, never by IP address.*
+{% else %}
 ```mermaid
 stateDiagram-v2
   [*] --> Created: Deployment created
@@ -36,6 +42,7 @@ stateDiagram-v2
 ```
 
 *The plugin tracks the switchover through these phases. During the active phase it holds new blue connections and substitutes IP addresses to avoid stale DNS; after the switchover it monitors DNS until blue endpoints are reconfigured, then resumes normal handling. A detected failure or rollback returns the deployment to normal handling.*
+{% endif %}
 
 ## How to enable
 

@@ -3,8 +3,8 @@
 # ============================================================================
 # RULE — EACH WRAPPER'S DOCS MUST READ AS STANDALONE (NO CROSS-WRAPPER REFS)
 # ============================================================================
-# The site is built on a multi-wrapper architecture but currently ships a
-# single wrapper (Ruby). Content that renders into a wrapper's doc tree MUST
+# The site is built on a multi-wrapper architecture and ships more than one
+# wrapper (Ruby and Rust). Content that renders into a wrapper's doc tree MUST
 # NOT mention, name, compare to, or imply the existence of any OTHER wrapper
 # that may be added later.
 #
@@ -380,6 +380,300 @@ wrappers:
       # The connection-pooling framework that amortizes the one-time connect cost.
       poolFramework: "Active Record"
 
+  rust:
+    productName: "AWS Advanced Rust Driver Wrapper"
+    componentCount: 5
+    methodTerm: "driver method calls"
+    methodTermSingular: "driver method call"
+    utilityMethodExamples: "`prepare` or `batch_execute`"
+    connectionObject: "wrapper connection"
+    connectionShort: "connection"
+    loadedPluginsTerm: "plugin chain"
+    pluginConfigParam: "`wrapper_plugins` connection property"
+    pluginManagerTitle: "Plugin Manager"
+    pluginManagerShort: "plugin manager"
+    staticHostListProvider: "ConnectionStringHostListProvider"
+    hostListProvider: "RdsHostListProvider"
+    globalHostListProvider: "GlobalAuroraHostListProvider"
+    topologyMonitor: "ClusterTopologyMonitor"
+    dialectsLink: "./service-container"
+    staticDialectCodes: ["pg", "mysql", "rds_pg", "rds_mysql"]
+    dialectHostListProviders:
+      - label: "Aurora clusters"
+        codes: ["aurora_pg", "aurora_mysql"]
+      - label: "Aurora Global Databases"
+        codes: ["global_aurora_pg", "global_aurora_mysql"]
+      - label: "RDS Multi-AZ DB clusters"
+        codes: ["rds_multi_az_pg_cluster", "rds_multi_az_mysql_cluster"]
+
+    architectureComponents: |
+      1. The connection entry points (`aws_advanced_rust_wrapper_tokio_postgres::connect` returning an `AwsClient`, `AwsPgConnection` in `aws-advanced-rust-wrapper-sqlx-postgres`, and `AwsMySqlConnection` in `aws-advanced-rust-wrapper-sqlx-mysql`), each opened through an `App`
+      2. The [plugin manager](./service-container#plugin-manager), which builds the plugin chain and runs the pipelines
+      3. The [built-in plugins](./loadable-plugins)
+      4. The [service container](./service-container) of discrete services
+      5. The host list providers
+
+      The connection entry points route every driver method call through the plugin manager.
+
+    hostListNotifyName: "notify_node_list_changed"
+    hostSpecByStrategyName: "get_host_spec_by_strategy_from_hosts"
+    acceptsStrategyName: "accepts_strategy"
+
+    subscribedMethodsIntro: |
+      Each plugin implements `subscribed_methods`, which returns a set of method names, or `"*"` for all methods.
+
+      When a driver method runs, the plugin manager only passes it through plugins whose `subscribed_methods` contains that method name or `"*"`. For example, the IAM plugin subscribes only to `open` and `force_open`, so it takes part in opening connections and in nothing else, while the failover plugin subscribes to `"*"`.
+    initHostProviderKey: "init_host_provider"
+    executeKey: "the driver method name (e.g. `query`, `execute`, `prepare`)"
+    notifyConnChangedKey: "notify_connection_changed"
+
+    devPrereqs: "Make sure you have Rust 1.100 or later installed (the minimum supported Rust version), with `rustfmt` and `clippy`."
+    buildTool: "Cargo"
+    # No plugin-manager benchmarks exist in the repository yet.
+    pluginManagerBenchmarks: false
+    sampleCode: |
+      Each driver crate has runnable examples in its `examples/` directory. They read the
+      connection details from environment variables such as `DB_HOST`, `DB_USER`, and
+      `DB_PASSWORD`, or from a `.env` file:
+
+      ```bash
+      cargo run -p aws-advanced-rust-wrapper-tokio-postgres --example basic_usage
+      cargo run -p aws-advanced-rust-wrapper-tokio-postgres --example failover
+      cargo run -p aws-advanced-rust-wrapper-sqlx-postgres --example basic_usage
+      ```
+
+      Examples for feature-gated plugins need the feature on the command line:
+
+      ```bash
+      cargo run -p aws-advanced-rust-wrapper-tokio-postgres --example aws_iam_auth --features iam
+      cargo run -p aws-advanced-rust-wrapper-tokio-postgres --example aws_secrets_manager --features aws-secrets-manager
+      cargo run -p aws-advanced-rust-wrapper-tokio-postgres --example basic_usage_pooled --features deadpool-internal-pooling
+      cargo run -p aws-advanced-rust-wrapper-tokio-postgres --example kms_encryption --features kms
+      ```
+
+      For the plugin guides, see **Using Plugins** in the left sidebar.
+
+    testResultsPath: "the Gradle console output, which streams the `cargo test` output from the test container; Gradle also writes JUnit XML results under `test/integration/host/build/test-results`"
+
+    # --- Integration Tests page registry -------------------------------------
+    showExistingClusterNote: false
+    # There are no local-Docker-database tests; every task targets RDS or Aurora.
+    hasStandardTests: false
+    auroraTestsIntro: "The Aurora integration tests exercise connections and plugins against a real Aurora cluster or RDS deployment. The tests run in Docker but connect to the provisioned databases. PostgreSQL (through `aws-advanced-rust-wrapper-tokio-postgres` and `aws-advanced-rust-wrapper-sqlx-postgres`) and MySQL (through `aws-advanced-rust-wrapper-sqlx-mysql`) are supported."
+    itExtraPrereqs: "A JDK to run Gradle (CI uses [Amazon Corretto 17](https://aws.amazon.com/corretto/))."
+    itEnvVars: |
+      | Environment Variable Name | Required | Description                                                                                                | Example Value                                 |
+      |---------------------------|----------|------------------------------------------------------------------------------------------------------------|-----------------------------------------------|
+      | `DB_USERNAME`             | Yes      | The username to access the database.                                                                       | `admin`                                       |
+      | `DB_PASSWORD`             | Yes      | The database cluster password.                                                                             | `password`                                    |
+      | `DB_DATABASE_NAME`        | No       | Name of the database that will be used by the tests.                                                       | `test_db_name`                                |
+      | `RDS_DB_NAME`             | Yes      | The database identifier for your Aurora or RDS cluster. Must be a unique value to avoid conflicts.          | `db-identifier`                               |
+      | `RDS_DB_DOMAIN`           | If running against an existing database, yes; otherwise, no.       | The existing database connection suffix. Use this variable to run against an existing database.            | `xyz.us-east-1.rds.amazonaws.com`             |
+      | `RDS_DB_REGION`           | Yes      | The database region.                                                                                       | `us-east-1`                                   |
+      | `REUSE_RDS_DB`            | Yes      | Set to true if you would like to use an existing cluster for your tests.                                   | `false`                                       |
+      | `PG_VERSION`              | No       | PostgreSQL engine version to provision: `latest`, `default`, or a version number. Unset uses the default version. | `16.4`                                 |
+      | `MYSQL_VERSION`           | No       | MySQL engine version to provision: `latest`, `default`, or a version number. Unset uses the default version. | `8.0.39`                                  |
+      | `IAM_USER`                | No       | User within the database that is identified for AWS IAM Authentication.                                    | `example_user_name`                           |
+      | `AWS_ACCESS_KEY_ID`       | Yes      | An AWS access key associated with an IAM user or role with RDS permissions.                                | `ABCDEFGH12345EXAMPLE`                        |
+      | `AWS_SECRET_ACCESS_KEY`   | Yes      | The secret key associated with the provided AWS_ACCESS_KEY_ID.                                             | `wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY`    |
+      | `AWS_SESSION_TOKEN`       | No       | AWS Session Token for CLI, SDK, & API access. This value is for MFA credentials only.                      | `AQoDYXdzEJr...<remainder of session token>`  |
+      | `FILTER`                  | No       | Runs only the tests whose name contains this string. It is passed to `cargo test` as a test-name filter. When unset, every test runs. | `iam` |
+      | `AWS_KMS_KEY_ARN`         | For the KMS encryption tests | ARN of a symmetric encrypt/decrypt KMS key used by the KMS encryption tests. The tests run in the `aws-advanced-rust-wrapper-tokio-postgres` tasks; the AWS credentials must allow `kms:GenerateDataKey` and `kms:Decrypt`. When unset, the KMS tests are skipped. | `arn:aws:kms:us-east-1:123456789012:key/abcd` |
+    itTasks: |
+      - `test-all-aurora-tokio-postgres`, `test-all-aurora-sqlx-postgres`, `test-all-aurora-sqlx-mysql`: run the Aurora tests for one driver crate, including the failover tests, against a 1-instance and a 5-instance cluster
+      - `test-all-multi-az-instance-tokio-postgres`, `test-all-multi-az-instance-sqlx-postgres`, `test-all-multi-az-instance-sqlx-mysql`: run the RDS Multi-AZ DB instance tests for one driver crate
+      - `test-all-pg-multi-az-cluster`, `test-all-mysql-multi-az-cluster`: run the RDS Multi-AZ DB cluster tests, without the failover tests
+      - `test-bgd-aurora-tokio-postgres`, `test-bgd-aurora-sqlx-postgres`, `test-bgd-aurora-sqlx-mysql`: run the Blue/Green Deployment tests against Aurora
+      - `test-bgd-multi-az-instance-tokio-postgres`, `test-bgd-multi-az-instance-sqlx-postgres`, `test-bgd-multi-az-instance-sqlx-mysql`: run the Blue/Green Deployment tests against an RDS Multi-AZ DB instance
+    itRunExample: |
+      Run the tasks from `test/integration/host`. For example, to run the Aurora tests for `aws-advanced-rust-wrapper-tokio-postgres`:
+
+      ```bash
+      cd test/integration/host
+      ./gradlew --no-parallel --no-daemon test-all-aurora-tokio-postgres --info
+      ```
+
+      You can configure which test environments a task runs against by editing the system properties it sets in `test/integration/host/build.gradle.kts` (for example, `systemProperty("test-no-iam", "true")` skips the IAM tests).
+
+      To run only the tests whose name contains a string, set the `FILTER` environment variable:
+
+      ```bash
+      FILTER=iam ./gradlew --no-parallel --no-daemon test-all-aurora-tokio-postgres --info
+      ```
+
+    diagram:
+      entryPoints:
+        - "aws_advanced_rust_wrapper_tokio_postgres::connect (AwsClient)"
+        - "AwsPgConnection / AwsMySqlConnection (sqlx)"
+      wrapperNode: "Wrapper Connection"
+      samplePlugins:
+        - "Plugin A"
+        - "Plugin B"
+      terminusPlugin: "DefaultConnectionPlugin"
+      connectPipelineLabel: "open"
+      executePipelineLabel: "execute"
+      hostListProviderOwner: "Plugin Service"
+
+    # --- Pipelines page registry ---------------------------------------------
+    extendedPipelines: false
+    pipelineList: |
+      - The connect pipeline (`open`).
+      - The force open pipeline (`force_open`).
+      - The execute pipeline (`execute`).
+      - The host selection pipelines (`accepts_strategy` and `get_host_spec_by_strategy`).
+      - The notification pipelines (`notify_connection_changed` and `notify_node_list_changed`).
+    secondConnectHeading: "Force Open Pipeline"
+    secondConnectProse: |
+      The force open pipeline (`force_open`) also opens a connection through the subscribed plugins, but its terminal plugin always uses the default driver connection provider, even when the `App` or a configuration profile supplies a custom provider such as a `deadpool` pool. The wrapper uses it for connections it opens for its own use, such as the topology monitor's connections. Authentication plugins subscribe to `force_open` as well as `open`, so these connections still get credentials, while plugins that reshape the application's initial connection, such as endpoint substitution and role verification, stay out of the path.
+    connectProviderProse: |
+      The connect pipeline (`open`) is where a plugin runs setup around opening the connection your application uses. Its terminal plugin opens the connection through the connection provider, which is a custom provider when the `App` or a configuration profile supplies one, and the driver itself otherwise.
+
+    # --- Service container (single-sourced "Service Container" page) ----------
+    containerName: "`FullServiceContainer`"
+    containerIntro: |
+      The AWS Advanced Rust Driver Wrapper builds one `FullServiceContainer` per wrapper
+      connection. It holds the connection's plugin chain, its plugin service, its driver
+      dialect, and its connection string parser. It also holds an
+      `Arc<CoreServicesContainer>`, shared with the `App` the connection was opened through,
+      for the services that every connection on that `App` shares: the storage service,
+      the monitor service, and the event publisher.
+
+      Plugins do not hold a reference to the container. Every pipeline method receives a
+      `PipelineContext` built from it, and a plugin reaches each service through that
+      context, for example `ctx.plugin_service` or `ctx.core_services.storage_service`.
+    containerAccessExample: |
+      ```rust
+      // Inside a plugin's pipeline method, given ctx: &PipelineContext<'_, D, P>:
+      let host     = ctx.plugin_service.current_host();
+      let hosts    = ctx.plugin_service.all_hosts();
+      let dialect  = ctx.plugin_service.dialect();
+      let topology = ctx.core_services.storage_service.get_cluster_topology(&cluster_id, false);
+      ```
+    pluginManagerNotes: |
+      #### Plugin ordering
+
+      Plugins are ordered by a fixed weight (lower runs first / outermost). The built-in
+      weights are: Blue/Green `200`, Initial Connection Strategy `500`, Failover `900`,
+      Global Database Failover `1000`, SQL parser `1050`, Automatic Read/Write Splitting `1150` and KMS Encryption `1100`, IAM
+      `1800`, Secrets Manager `1900`, Federated Authentication and Okta `2000`. When `auto_sort_wrapper_plugin_order` is `true` (the default), the plugin
+      manager sorts the `wrapper_plugins` list by weight, keeping the listed order for equal
+      weights. When it is `false`, plugins run in the order listed. Either way the plugin
+      manager **always appends `DefaultConnectionPlugin` last**: it is the pipeline terminus
+      that opens the underlying driver connection and runs the driver call.
+
+      :::note
+
+      The plugin chain is internal to `aws-advanced-rust-wrapper-core`: the plugin manager,
+      the plugin service, the `ConnectionPlugin` trait and the plugins themselves are not
+      public, so you cannot add your own plugin. Of the plugin manager, only
+      `build_plugin_chain`, `run_execute` and `run_execute_closing` are public, for the
+      driver crates. The services on this page describe how the built-in plugins work.
+
+      :::
+
+      :::note
+
+      The plugin chain is built once per connection, and once for each monitor. A plugin
+      that wraps a call receives the next step of the pipeline as a function, so it can run
+      code before and after calling it.
+
+      :::
+    services:
+      - name: "Plugin Service"
+        short: "Plugin Service"
+        global: false
+        api: "`ctx.plugin_service` (a `PluginServiceHolder` that implements the internal `PluginServiceTrait`)"
+        summary: |
+          Tracks the current connection and its host, the host list and the host list
+          provider, the database dialect, and the connection's transaction state. It is the
+          primary service for connection state. See [Host List Providers](#host-list-providers).
+        offers: |
+          - `current_host()` / `set_current_host(host)`: the host the connection is on.
+          - `connect(...)`: open a connection to a host through the connect pipeline.
+          - `all_hosts()`, `hosts(core_services)`, `writer()`, `readers()`: the known hosts. `all_hosts()` is unfiltered, while `hosts(...)` leaves out hosts that are not allowed for this connection.
+          - `host_list_provider()`, `refresh_host_list(...)`: read or refresh the topology.
+          - `accepts_strategy(...)` / `get_host_spec_by_strategy_from_hosts(...)`: pick a host by role and host selection strategy.
+          - `dialect()` / `is_dialect_confirmed()`: the resolved database dialect.
+          - `transaction_state()` and `classify_error(sql_state, error_code)`: transaction state, and whether an error is a network, login, or read-only error.
+        whenToUse: |
+          Use it whenever a plugin needs the current host, the topology, or the dialect, or
+          needs to open a connection to a host it selected.
+      - name: "Driver Dialect"
+        short: "Driver Dialect"
+        global: false
+        api: "`ctx.driver_dialect` (implements `DriverDialect`)"
+        summary: |
+          Adapts the wrapper to one driver crate. It opens physical connections, runs the
+          wrapper's own queries, and names the driver's methods.
+        offers: |
+          - `create_client_wrapper(props)`: open a physical connection from connection properties.
+          - `query_executor(wrapper)`: run queries on a connection for the wrapper's own use, such as topology and role queries.
+          - `database_family()`: PostgreSQL or MySQL.
+          - The driver's method names, grouped: methods that run SQL, open or close a transaction, close an object, or make a network round trip.
+        whenToUse: |
+          Use it when behavior depends on the driver. For example, the Blue/Green plugin
+          subscribes to the driver's network-bound methods rather than listing method names
+          itself.
+      - name: "Storage Service"
+        short: "Storage Service"
+        global: true
+        api: "`ctx.core_services.storage_service`"
+        summary: |
+          A set of typed caches with per-entry expiry, shared by every connection opened
+          through the same `App`.
+        offers: |
+          - `get_<name>(key, register_data_access)` / `set_<name>(key, value, ttl)` / `remove_<name>(key)` / `clear_<name>()` for each cache, for example `get_cluster_topology` and `set_token_info`.
+          - `clear_all()`: empty every cache.
+        whenToUse: |
+          Use it to cache data reused across connections. For example, the
+          `RdsHostListProvider` caches cluster topology here, and the IAM plugin caches
+          tokens. A read with `register_data_access` set publishes a `DataAccessEvent`,
+          which keeps the related monitor alive.
+      - name: "Monitor Service"
+        short: "Monitor Service"
+        global: true
+        api: "`ctx.core_services.monitor_service`"
+        summary: |
+          Manages the lifecycle of background monitors: registration, deduplication,
+          expiration, and cleanup.
+        offers: |
+          - `register_monitor_type_if_absent(...)`: declare a monitor type and its expiration.
+          - `run_if_absent(...)`: start a monitor once per key, then reuse it.
+          - `get(monitor_type, key)` / `stop_and_remove(monitor_type, key)`: look up or stop a monitor.
+          - `release_resources()`: stop every monitor.
+        whenToUse: |
+          Use it for shared background work. For example, the `RdsHostListProvider` starts
+          one `ClusterTopologyMonitor` per cluster ID through `run_if_absent`, and the
+          monitor caches topology in the Storage Service.
+      - name: "Event Publisher"
+        short: "Event Publisher"
+        global: true
+        api: "`ctx.core_services.event_publisher`"
+        summary: |
+          A publish/subscribe bus that delivers immediate events synchronously and sends
+          the rest to a background thread, which delivers them in batches.
+        offers: |
+          - `subscribe(...)` / `unsubscribe(subscriber_id, event_types)`.
+          - `publish(event)`.
+          - `release_resources()`: deliver the remaining batched events and stop the background thread.
+        whenToUse: |
+          Use it to decouple event producers and consumers. For example, the Storage
+          Service publishes a `DataAccessEvent` on cache reads, and the Monitor Service uses
+          it to extend the matching monitor's expiration.
+      - name: "Plugin Manager"
+        short: "Plugin Manager"
+        global: false
+        api: "the internal `plugin_manager` module; `build_plugin_chain`, `run_execute` and `run_execute_closing` are public"
+        summary: |
+          Builds the plugin chain and drives the [pipelines](./pipelines). See
+          [Plugin Manager](#plugin-manager).
+        offers: |
+          - Reads the `wrapper_plugins` connection property, sorts plugins by weight, and builds the chain.
+          - Always appends `DefaultConnectionPlugin` last as the pipeline terminus.
+          - Runs the `open`, `force_open`, and `execute` pipelines, plus the host selection and notification pipelines.
+        whenToUse: |
+          It is the machinery that invokes each plugin. See the dedicated [Plugin Manager](#plugin-manager) section below.
+
 # ----------------------------------------------------------------------------
 # Wrapper-only appended sections.
 # ----------------------------------------------------------------------------
@@ -399,6 +693,34 @@ wrapperOnly:
       the wrapper's caches. `shutdown` is safe to call more than once, so you may also
       invoke it directly for a deterministic shutdown.
 
+    rust: |
+      ## Host Selection Pipelines
+
+      Plugins that can pick a host subscribe to `accepts_strategy` and
+      `get_host_spec_by_strategy`. `accepts_strategy` returns whether the plugin supports a
+      named host selection strategy, and `get_host_spec_by_strategy_from_hosts` picks a host
+      of the requested role with it. The terminal `DefaultConnectionPlugin` subscribes to
+      both and handles the built-in strategies, `random`, `round_robin`, `weighted_random`,
+      and `highest_weight`, so a strategy that no earlier plugin takes still works; see
+      [Host Selection Strategies](../host-selection-strategies).
+
+      ## Notification Pipelines
+
+      When the current connection changes, for example after a failover, the plugin service
+      calls `notify_connection_changed` on every plugin subscribed to it, and each of them
+      can return a suggested action for the old connection. When the host list changes, it
+      calls `notify_node_list_changed` on the subscribed plugins with the changes for each
+      host.
+
+      The internal `ConnectionPlugin` trait also defines `init_host_provider`, but the wrapper does not
+      run it: the host list provider comes from the resolved database dialect. See
+      [Host List Providers](./service-container#host-list-providers).
+
+      ## Release Resources / Shutdown
+
+      The shared services belong to the `App`. When the `App` is dropped, it stops its
+      monitors and releases the resources they hold, so keep the `App` alive for as long as
+      any connection opened through it is in use.
   loadable-plugins:
     ruby: |
       ### Creating a Custom Plugin
@@ -490,6 +812,53 @@ wrapperOnly:
       bundle exec rubocop -a
       ```
 
+    rust: |
+      ### Setting Up the AWS Advanced Rust Driver Wrapper
+
+      Clone the repository and build the workspace with Cargo:
+
+      ```bash
+      git clone https://github.com/aws/aws-advanced-rust-driver-wrapper.git
+      cd aws-advanced-rust-driver-wrapper
+      cargo build --workspace --all-features
+      ```
+
+      The workspace has eight crates:
+
+      - `aws-advanced-rust-wrapper-core` holds the plugin chain, the plugins, the
+        dialects, and the host list providers.
+      - `aws-advanced-rust-wrapper-tokio-postgres`, `aws-advanced-rust-wrapper-sqlx-postgres`,
+        and `aws-advanced-rust-wrapper-sqlx-mysql` adapt it to each driver.
+      - `aws-advanced-rust-wrapper-deadpool-internal-pooling` pools the connections the
+        wrapper's plugins open internally.
+      - `aws-advanced-rust-wrapper-deadpool-tokio-postgres`,
+        `aws-advanced-rust-wrapper-deadpool-sqlx-postgres`, and
+        `aws-advanced-rust-wrapper-deadpool-sqlx-mysql` provide `deadpool` pools of
+        wrapper connections for applications.
+
+      ### Running the Tests
+
+      Unit tests run with Cargo. Enable all features so the feature-gated plugins are
+      tested too:
+
+      ```bash
+      cargo test --workspace --all-features
+      ```
+
+      ### Linting
+
+      CI runs Clippy with warnings as errors and checks formatting, so run both before
+      opening a pull request:
+
+      ```bash
+      cargo clippy --workspace --all-features -- -D warnings
+      cargo fmt --all --check
+      ```
+
+      CI also verifies the minimum supported Rust version with `cargo msrv`, enforces line
+      and region coverage with `cargo llvm-cov`, and checks that every `.rs` and
+      `Cargo.toml` file has the Apache 2.0 license header
+      (`.github/scripts/check-license-headers.sh`).
   integration-tests:
     ruby: |
       ### Unit vs integration tests
@@ -590,3 +959,33 @@ wrapperOnly:
       project's Ruby 3.3+ test container. RubyMine does support the `debug` gem for
       processes it starts itself, but it has no run configuration for attaching to an
       external `rdbg` server running in a Docker container.
+    rust: |
+      ### Unit vs integration tests
+
+      Unit tests run with `cargo test` against each crate's own sources. The integration
+      tests live under `test/integration` and have two parts. The Gradle project in
+      `test/integration/host` provisions the databases, starts Toxiproxy containers to
+      simulate network outages, and starts a `rust:1-bookworm` test container with the
+      repository mounted at `/app`. Inside that container, the Rust crate in
+      `test/integration/container` runs with `cargo test`, one test at a time, and reads a
+      description of the environment from `TEST_ENV_INFO_JSON`.
+
+      The test crate enables the `iam` and `aws-secrets-manager` features on every driver
+      crate. Its suites are in `test/integration/container/tests`: a cluster preflight check,
+      connectivity (direct and through Toxiproxy), failover, IAM authentication, Secrets
+      Manager, the initial connection strategy plugin, and the Blue/Green switchover.
+
+      ### Managing environment variables
+
+      Gradle reads the variables from your shell. One way to manage them is to keep them in
+      a `.env` file at the repository root and load it on demand:
+
+      1. Define your environment variables in a `.env` file in the repository root.
+      2. Add this helper function to your `~/.zshrc`:
+         ```bash
+         loadenv() { set -a; source "${1:-.env}"; set +a; }
+         ```
+      3. Reload your shell configuration: `source ~/.zshrc`.
+      4. Run `loadenv` from the repository root to export the variables into your shell.
+
+      After editing `.env`, run `loadenv` again.

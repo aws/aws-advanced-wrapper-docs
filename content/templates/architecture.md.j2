@@ -7,6 +7,12 @@ title: {{ page_title }}
 
 The diagram below shows what the {{ dg.productName }} contains, which pieces are created per connection versus shared globally, and how a call flows from the user application down to the database.
 
+{% if wrapper_id == 'rust' %}
+![Architecture of the AWS Advanced Rust Driver Wrapper, from the entry points through the plugin pipeline to the database, with per-connection services and services shared per App.](/img/rust/architecture.svg#gh-light-mode-only)
+![Architecture of the AWS Advanced Rust Driver Wrapper, from the entry points through the plugin pipeline to the database, with per-connection services and services shared per App.](/img/rust/architecture-dark.svg#gh-dark-mode-only)
+
+*Each call goes from an entry point through the plugin manager and your loaded plugins to `DefaultConnectionPlugin`, which opens the connection your application uses. Plugins use the per-connection services and the services shared by every connection on the same `App`, and the monitor service's background monitors open their own connections for topology and blue/green status.*
+{% else %}
 ```mermaid
 flowchart TB
   app["User Application"]
@@ -66,6 +72,7 @@ flowchart TB
   %% (2) background monitors each use their OWN separate connection.
   mon -->|"separate connection(s): topology / blue-green status"| db
 ```
+{% endif %}
 
 The {{ dg.productName }} contains {{ dg.componentCount }} main components:
 
@@ -84,9 +91,10 @@ During execution, plugins may utilize the [service container](./service-containe
 - Each {{ dg.connectionObject }} has its own instances of:
   - plugin manager
   - service container
-  - loaded plugin classes
+  - {{ dg.loadedPluginsTerm | default('loaded plugin classes') }}
 - Multiple {{ dg.connectionObject }}s opened to the same database server will have separate sets of instances mentioned above.
 {% if wrapper_id == 'ruby' %}- The storage, monitor, and event-publisher services are shared by every connection in the process. Each connection has its own host list provider, but connections to the same cluster (the same `cluster_id`) share one topology monitor and cached topology.
+{% elif wrapper_id == 'rust' %}- The storage, monitor, and event-publisher services belong to the `App` and are shared by every connection opened through it. Each connection has its own host list provider, but connections on the same `App` with the same `cluster_id` share one topology monitor and cached topology.
 {% else %}- The shared storage, monitor, and event-publisher services (and the host list provider) are reused across connections to the same database.
 {% endif %}
 

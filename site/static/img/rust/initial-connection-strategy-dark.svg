@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="initial-connection-strategy-dark-title initial-connection-strategy-dark-desc" id="initial-connection-strategy-dark-root">
+        <title id="initial-connection-strategy-dark-title">How the plugin opens the initial connection</title>
+        <desc id="initial-connection-strategy-dark-desc">The Initial Connection Strategy Plugin replaces the cluster endpoint with an instance of the requested role from the topology cache, or connects through DNS when no topology is available, then verifies the role and refreshes and retries until its timeout.</desc>
+        <defs>
+      <style>#initial-connection-strategy-dark-root { --color-paper:   #2d3142;
+      --color-ink:     #f5f5f5;
+      --color-muted:   #bfc0c0;
+      --color-accent:  #f08a59;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace; }
+      #initial-connection-strategy-dark-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #initial-connection-strategy-dark-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#initial-connection-strategy-dark-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="initial-connection-strategy-dark-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+          <marker id="initial-connection-strategy-dark-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#2d3142"/>
+        <line x1="440" y1="80" x2="440" y2="96" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#initial-connection-strategy-dark-arrow)"/>
+        <line x1="440" y1="104" x2="440" y2="120" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#initial-connection-strategy-dark-arrow)"/>
+        <line x1="248" y1="172" x2="320" y2="172" fill="none" stroke="#bfc0c0" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#initial-connection-strategy-dark-arrow)"/>
+        <line x1="560" y1="172" x2="640" y2="172" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#initial-connection-strategy-dark-arrow)"/>
+        <line x1="440" y1="224" x2="440" y2="256" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#initial-connection-strategy-dark-arrow)"/>
+        <line x1="440" y1="320" x2="440" y2="360" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#initial-connection-strategy-dark-arrow)"/>
+        <path d="M 770,204 L 770,404 Q 770,412 762,412 L 560,412" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#initial-connection-strategy-dark-arrow)"/>
+        <line x1="440" y1="464" x2="440" y2="504" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#initial-connection-strategy-dark-arrow-accent)"/>
+        <line x1="320" y1="412" x2="248" y2="412" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#initial-connection-strategy-dark-arrow)"/>
+        <path d="M 72,380 L 72,108 Q 72,100 80,100 L 436,100" fill="none" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#initial-connection-strategy-dark-arrow)"/>
+        <rect x="267" y="166" width="34" height="12" rx="2" fill="#2d3142"/><text x="284" y="175" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">READ</text>
+        <rect x="589" y="166" width="22" height="12" rx="2" fill="#2d3142"/><text x="600" y="175" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">NO</text>
+        <rect x="448" y="234" width="28" height="12" rx="2" fill="#2d3142"/><text x="462" y="243" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">YES</text>
+        <rect x="273" y="406" width="22" height="12" rx="2" fill="#2d3142"/><text x="284" y="415" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">NO</text>
+        <rect x="448" y="478" width="28" height="12" rx="2" fill="#2d3142"/><text x="462" y="487" fill="#f08a59" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">YES</text>
+        <rect x="80" y="234" width="40" height="12" rx="2" fill="#2d3142"/><text x="100" y="243" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">RETRY</text>
+        <rect x="340" y="32" width="200" height="48" rx="20" fill="#f5f5f5" stroke="#f5f5f5" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <text x="440" y="51.5" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Initial connection</text>
+        <text x="440" y="67.5" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">cluster endpoint in the URL</text>
+        <circle cx="440" cy="100" r="4" fill="#f5f5f5"/>
+        <rect x="88" y="148" width="160" height="48" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1" fill-opacity="0.05"/>
+        <text x="168" y="167.5" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Topology cache</text>
+        <text x="168" y="183.5" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">filled by topology monitor</text>
+        <polygon points="440,120 560,172 440,224 320,172" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+        <text x="440" y="167.0" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Host with the</text>
+        <text x="440" y="182.0" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">requested role?</text>
+        <rect x="640" y="140" width="260" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+        <text x="770" y="161.0" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Connect through DNS</text>
+        <text x="770" y="177.0" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">cluster endpoint as given,</text>
+        <text x="770" y="190.0" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">then refresh the topology</text>
+        <rect x="320" y="256" width="240" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+        <text x="440" y="277.0" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Connect to the instance</text>
+        <text x="440" y="293.0" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">writer: from the topology</text>
+        <text x="440" y="306.0" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">reader: host selection strategy</text>
+        <polygon points="440,360 560,412 440,464 320,412" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+        <text x="440" y="407.5" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Role matches?</text>
+        <text x="440" y="423.5" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">get_host_role</text>
+        <rect x="48" y="380" width="200" height="64" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+        <text x="148" y="401.0" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Refresh host list</text>
+        <text x="148" y="417.0" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">force_refresh_host_list,</text>
+        <text x="148" y="430.0" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">retry until the timeout</text>
+        <rect x="340" y="504" width="200" height="48" rx="20" fill="#f08a59" stroke="#f08a59" stroke-width="1" fill-opacity="0.08"/>
+        <text x="440" y="523.5" fill="#f5f5f5" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Connection returned</text>
+        <text x="440" y="539.5" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">role verified</text>
+        <line x1="40" y1="580" x2="920" y2="580" stroke="#f5f5f5" stroke-width="0.8" stroke-opacity="0.10"/>
+        <text x="40" y="596" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+        <rect x="40" y="612" width="24" height="12" rx="6" fill="#f5f5f5" stroke="#f5f5f5" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <text x="72" y="621" fill="#bfc0c0" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Start / end</text>
+        <rect x="153" y="612" width="24" height="12" rx="2" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+        <text x="185" y="621" fill="#bfc0c0" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Step</text>
+        <polygon points="232,618 244,612 256,618 244,624" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+        <text x="264" y="621" fill="#bfc0c0" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Decision</text>
+        <rect x="330" y="612" width="24" height="12" rx="2" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1" fill-opacity="0.05"/>
+        <text x="362" y="621" fill="#bfc0c0" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Cache</text>
+        <line x1="414" y1="618" x2="438" y2="618" stroke="#bfc0c0" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#initial-connection-strategy-dark-arrow)"/>
+        <text x="446" y="621" fill="#bfc0c0" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Reads</text>
+        <line x1="498" y1="618" x2="522" y2="618" stroke="#f08a59" stroke-width="1.4" marker-end="url(#initial-connection-strategy-dark-arrow-accent)"/>
+        <text x="530" y="621" fill="#bfc0c0" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Success path</text>
+      </svg>

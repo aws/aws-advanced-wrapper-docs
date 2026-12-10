@@ -29,35 +29,40 @@ plugins:
     codes: { ruby: custom_endpoint }
     page: using-plugins/custom-endpoint
   - key: failover2
-    codes: { ruby: failover }
+    codes: { ruby: failover, rust: failover }
     page: enhanced-failover
   - key: gdbFailover
-    codes: { ruby: gdb_failover }
+    codes: { ruby: gdb_failover, rust: gdb_failover }
     page: using-plugins/gdb-failover
   - key: iam
-    codes: { ruby: iam }
+    codes: { ruby: iam, rust: iam }
     page: using-plugins/iam-authentication
   - key: awsSecretsManager
-    codes: { ruby: secrets_manager }
+    codes: { ruby: secrets_manager, rust: aws_secrets_manager }
     page: using-plugins/aws-secrets-manager
   - key: federatedAuth
-    codes: { ruby: federated_auth }
+    codes: { ruby: federated_auth, rust: federated_auth }
     page: using-plugins/federated-auth
   - key: oktaAuth
-    codes: { ruby: okta }
+    codes: { ruby: okta, rust: okta }
     page: using-plugins/okta-auth
   - key: initialConnection
-    codes: { ruby: initial_connection }
+    codes: { ruby: initial_connection, rust: initial_connection }
     page: using-plugins/initial-connection-strategy
   - key: bg
-    codes: { ruby: bg }
+    codes: { ruby: bg, rust: bg }
     page: using-plugins/blue-green
+  - key: autoReadWriteSplitting
+    codes: { rust: auto_read_write_splitting }
+    page: using-plugins/read-write-splitting
 
 universal:
   - key: kmsEncryption
-    codes: { ruby: kms_encryption }
+    codes: { ruby: kms_encryption, rust: kms_encryption }
     page: using-plugins/kms-encryption
-    description: "Transparent column-level encryption using AWS KMS. Not supported with the `trilogy` driver (it has no prepared statements); use `mysql2` or `pg`."
+    description:
+      ruby: "Transparent column-level encryption using AWS KMS. Not supported with the `trilogy` driver (it has no prepared statements); use `mysql2` or `pg`."
+      rust: "Transparent column-level encryption using AWS KMS. Known limitation in version 1.0.0: PostgreSQL through `aws-advanced-rust-wrapper-tokio-postgres` only."
 
 # Reason text for the incompatible cells in the database-type and endpoint
 # matrices. Cells tag a `reason:` key; the generator emits one footnote per
@@ -71,7 +76,9 @@ notes:
   gdbUseFailoverInstead: "The global database failover plugin can function here, but the failover plugin is recommended instead — it provides the same failover coverage for a single-region cluster while consuming fewer resources."
   failoverUseGdbInstead: "On an Aurora global database, use the global database failover plugin ({plugin:gdbFailover}) instead — it is region-aware and reconnects across the global cluster's regions, which the standard failover plugin does not do."
   initialConnNeedsClusterTopology: "The initial connection plugin resolves a cluster endpoint to an instance; this deployment has no cluster topology to resolve."
-  awsAuthNotCommunity: "IAM and Secrets Manager authentication are Amazon RDS/Aurora features; a community database you run yourself does not support them. The Federated Authentication (AD FS) and Okta Authentication plugins obtain their database credential through IAM as well, so the same limitation applies to them."
+  awsAuthNotCommunity:
+    ruby: "IAM and Secrets Manager authentication are Amazon RDS/Aurora features; a community database you run yourself does not support them. The Federated Authentication (AD FS) and Okta Authentication plugins obtain their database credential through IAM as well, so the same limitation applies to them."
+    rust: "These plugins rely on IAM database authentication or AWS Secrets Manager, which are Amazon RDS/Aurora features; a community database you run yourself does not support them."
   bgNotGlobal: "AWS does not support Blue/Green deployments on Aurora global databases."
   bgNotMultiAzCluster: "AWS Blue/Green deployments are not available for RDS Multi-AZ DB clusters (only for Multi-AZ DB instance deployments)."
   bgNotCommunity: "Blue/Green deployments are an Amazon RDS/Aurora feature; a community database you run yourself cannot use one."
@@ -80,18 +87,34 @@ notes:
   failoverNotLimitless: "Aurora Limitless shard groups manage their own routing; the failover plugin does not operate on the Limitless shard-group endpoint."
   gdbNotLimitless: "Aurora Limitless shard groups manage their own routing; the global database failover plugin does not operate on the Limitless shard-group endpoint."
   bgNotLimitless: "Aurora Limitless shard groups manage their own routing; the Blue/Green plugin does not operate on the Limitless shard-group endpoint."
-  initialConnCustomEndpointOptIn: "Supported, but by default the plugin passes an Aurora custom endpoint through unchanged. Set `initial_connection_substitute_host` to `any` or `reader` to resolve the custom endpoint to one of its member instances."
+  initialConnCustomEndpointOptIn:
+    ruby: "Supported, but by default the plugin passes an Aurora custom endpoint through unchanged. Set `initial_connection_substitute_host` to `any` or `reader` to resolve the custom endpoint to one of its member instances."
+    rust: "Supported, but by default the plugin passes an Aurora custom endpoint through unchanged. Setting `endpoint_substitution_role` to `any` or `reader` makes it pick an instance from the cluster topology, which may not be a member of the custom endpoint."
   initialConnNeedsClusterEndpoint: "The initial connection plugin needs a cluster endpoint to resolve; this endpoint points at a single host or has no discoverable topology."
   proxyDoesOwnFailover: "An RDS Proxy performs its own failover. Connecting through that endpoint with a simple retry is the recommended configuration for handling a failover event."
   # ✅-cell inline note, referenced via `noteRef`. Uses a {plugin:key} placeholder so
-  # it renders the correct plugin code for each wrapper (e.g. `initial_connection` / `initialConnection`).
+  # it renders the correct plugin code for each wrapper (e.g. `initial_connection` / `initial_connection`).
   iamNeedsInitialConn: "Requires the {plugin:initialConnection} plugin. A global endpoint carries no region and points at the current primary cluster, so it must be resolved to the writer instance before the IAM token is generated."
   # ✅-cell notes for IP-address / custom-domain (CNAME) endpoints, which the wrapper
   # cannot recognize as RDS endpoints. Each states the exact parameter(s) to set.
-  failoverNeedsHostPattern: "Supported, but the wrapper cannot recognize an IP address or custom domain as an RDS endpoint, so set `cluster_instance_host_pattern` (using `?` as the instance-identifier placeholder) so topology can build per-instance endpoints; set the cluster identifier as well when using a custom domain."
-  gdbNeedsHostPattern: "Supported, but the wrapper cannot recognize an IP address or custom domain as an RDS endpoint, so set `global_cluster_instance_host_patterns` (one region-prefixed pattern per region) and `failover_home_region` so the plugin can build per-region topology."
-  iamNeedsHostOverride: "Supported, but the wrapper cannot derive the token host or region from an IP address or custom domain, so set `iam_host` to a valid RDS endpoint (and `iam_region` if it cannot be parsed) so the IAM token is generated for the right host."
-  secretsNeedsRegion: "Supported, but the region cannot be parsed from an IP address or custom domain, so set `secret_region` (unless the secret id is an ARN, which already contains the region)."
+  failoverNeedsHostPattern:
+    ruby: "Supported, but the wrapper cannot recognize an IP address or custom domain as an RDS endpoint, so set `cluster_instance_host_pattern` (using `?` as the instance-identifier placeholder) so topology can build per-instance endpoints; set the cluster identifier as well when using a custom domain."
+    rust: "Supported, but the wrapper cannot recognize an IP address or custom domain as an RDS endpoint, so set `cluster_instance_host_pattern` (using `?` as the instance-identifier placeholder) so topology can build per-instance endpoints; set `cluster_id` as well when using a custom domain."
+  gdbNeedsHostPattern:
+    ruby: "Supported, but the wrapper cannot recognize an IP address or custom domain as an RDS endpoint, so set `global_cluster_instance_host_patterns` (one region-prefixed pattern per region) and `failover_home_region` so the plugin can build per-region topology."
+    rust: "Supported, but the wrapper cannot recognize an IP address or custom domain as an RDS endpoint, so set `global_cluster_instance_host_patterns` (one region-prefixed pattern per region) and `failover_home_region` so the plugin can build per-region topology."
+  iamNeedsHostOverride:
+    ruby: "Supported, but the wrapper cannot derive the token host or region from an IP address or custom domain, so set `iam_host` to a valid RDS endpoint (and `iam_region` if it cannot be parsed) so the IAM token is generated for the right host."
+    rust: "Supported, but the wrapper cannot derive the token host or region from an IP address or custom domain, so set `iam_host` to a valid RDS endpoint (and `iam_region` if it cannot be parsed) so the IAM token is generated for the right host."
+  secretsNeedsRegion:
+    ruby: "Supported, but the region cannot be parsed from an IP address or custom domain, so set `secret_region` (unless the secret id is an ARN, which already contains the region)."
+    rust: "Supported. The plugin never reads the region from the hostname: it uses `secrets_manager_region`, or the region in the secret ARN, and `us-east-1` when neither is given."
+  # Rust-only notes, referenced from overrides.rust and the Rust-only rows below.
+  gdbGlobalNeedsHomeRegion: "Supported. A global endpoint carries no region, so set `failover_home_region`."
+  rwNeedsReaders: "The read/write splitting plugin needs readable instances; this deployment has only one instance that serves connections, so every statement runs on it."
+  rwNeedsTopology: "The read/write splitting plugin needs the cluster topology to find the readers; this endpoint does not expose one."
+  rwCustomEndpointAnyInstance: "Supported, but this wrapper has no custom endpoint plugin, so a read may run on a reader that is not a member of the custom endpoint."
+  failoverCustomEndpointAnyInstance: "Supported, but this wrapper has no custom endpoint plugin, so failover may reconnect to an instance that is not a member of the custom endpoint."
   bgNeedsRdsEndpoint: "Supported, but the Blue/Green plugin resolves the deployment from a recognizable RDS endpoint; connecting via an IP address requires providing the RDS endpoint information the plugin needs to identify the deployment."
 
 # Endpoint reference list shown on the URL-type page.
@@ -142,6 +165,13 @@ overrides:
           value: false
           reason: proxyDoesOwnFailover
           note: "The plugin rejects RDS Proxy endpoints, which perform their own failover."
+  rust:
+    endpoints:
+      failover:
+        "Aurora Cluster Custom Endpoint": { value: yes, noteRef: failoverCustomEndpointAnyInstance }
+        "RDS Proxy Endpoint": { value: no, reason: proxyDoesOwnFailover }
+      gdbFailover:
+        "Aurora Global Database Endpoint": { value: yes, noteRef: gdbGlobalNeedsHomeRegion }
 
 # ---------------------------------------------------------------------------
 # Imported matrices. Values: true (compatible) / false (incompatible), with
@@ -197,6 +227,13 @@ databaseTypes:
     RDS Multi-AZ DB Instance deployment (2 instances) (MySQL and PG): { value: yes }
     RDS Single-AZ Instance deployment (1 instance) (MySQL and PG): { value: yes }
     Community Database (MySQL and PG): { value: no, reason: awsAuthNotCommunity }
+  autoReadWriteSplitting:
+    Aurora Global Database (MySQL and PG): { value: yes }
+    Aurora Cluster (MySQL and PG): { value: yes }
+    RDS Multi-AZ DB Cluster deployment (3 instances) (MySQL and PG): { value: yes }
+    RDS Multi-AZ DB Instance deployment (2 instances) (MySQL and PG): { value: no, reason: rwNeedsReaders }
+    RDS Single-AZ Instance deployment (1 instance) (MySQL and PG): { value: no, reason: rwNeedsReaders }
+    Community Database (MySQL and PG): { value: no, reason: rwNeedsReaders }
   awsSecretsManager:
     Aurora Global Database (MySQL and PG): { value: yes }
     Aurora Cluster (MySQL and PG): { value: yes }
@@ -282,6 +319,18 @@ endpoints:
     DB Shard Group Endpoint (Aurora Limitless): { value: yes }
     IP address: { value: yes, noteRef: iamNeedsHostOverride }
     User custom domain (CNAME alias): { value: yes, noteRef: iamNeedsHostOverride }
+  autoReadWriteSplitting:
+    Aurora Global Database Endpoint: { value: yes }
+    Aurora Cluster Writer Endpoint: { value: yes }
+    Aurora Cluster Reader Endpoint: { value: yes }
+    Aurora Cluster Custom Endpoint: { value: yes, noteRef: rwCustomEndpointAnyInstance }
+    Aurora Instance Endpoint, RDS Instance Endpoint: { value: yes }
+    RDS Multi-AZ DB Cluster Writer Endpoint: { value: yes }
+    RDS Multi-AZ DB Cluster Reader Endpoint: { value: yes }
+    RDS Proxy Endpoint: { value: no, reason: rwNeedsTopology }
+    DB Shard Group Endpoint (Aurora Limitless): { value: no, reason: rwNeedsTopology }
+    IP address: { value: yes, noteRef: failoverNeedsHostPattern }
+    User custom domain (CNAME alias): { value: yes, noteRef: failoverNeedsHostPattern }
   awsSecretsManager:
     Aurora Global Database Endpoint: { value: yes }
     Aurora Cluster Writer Endpoint: { value: yes }
@@ -348,6 +397,7 @@ crossPlugins:
     gdbFailover: { value: no, note: "Both drive cluster failover; {plugin:gdbFailover} is the region-aware superset, so running both means two components contend over reconnection and topology." }
   gdbFailover:
     failover2: { value: no, note: "Both drive cluster failover; {plugin:gdbFailover} is the region-aware superset, so running both means two components contend over reconnection and topology." }
+    autoReadWriteSplitting: { value: yes }
   iam:
     failover2: { value: yes }
     gdbFailover: { value: yes }
@@ -390,4 +440,11 @@ crossPlugins:
     awsSecretsManager: { value: yes }
     customEndpoint: { value: no, note: "Meaningless: a Blue/Green switchover replaces the whole deployment, so a custom endpoint's hand-picked instance subset does not carry over." }
     initialConnection: { value: yes }
-
+  autoReadWriteSplitting:
+    failover2: { value: yes }
+    iam: { value: yes }
+    awsSecretsManager: { value: yes }
+    initialConnection: { value: yes }
+    bg: { value: yes }
+    federatedAuth: { value: yes }
+    oktaAuth: { value: yes }

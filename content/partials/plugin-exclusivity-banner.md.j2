@@ -14,6 +14,9 @@
       `plugin.pluginGroup` and `plugin.code`.
     - the enhanced-failover page (no `plugin` in context): the template sets
       `banner_group` and `banner_code` before the include.
+  A plugin entry's `authWarning` for the current wrapper replaces the macro
+  sentence, for wrappers whose behavior differs from the shared wording (for
+  example, one that does not reject a second authentication plugin).
   Also relies on `wrapper.pluginGroups`, `plugin_group_labels`, and `wrapper_id`
   from the parent context. The exact sentence comes from the shared `exclusivity`
   macro, so the wording still has a single source (see plugin-exclusivity.md.j2).
@@ -23,5 +26,9 @@
 {% set this_code = plugin.code if plugin is defined else banner_code %}
 {% set others = (wrapper.pluginGroups[group] or []) | reject('equalto', this_code) | list %}
 :::warning Only one {{ plugin_group_labels[group] }} plugin at a time
+{% if plugin is defined and plugin.authWarning %}
+{{ plugin.authWarning | trim }}
+{% else %}
 {{ ex.exclusivity(plugin_group_labels[group], this_code, others, 'PluginConflictError' if wrapper_id == 'ruby' else none) }}
+{% endif %}
 :::

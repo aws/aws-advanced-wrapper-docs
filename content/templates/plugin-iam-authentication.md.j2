@@ -31,10 +31,12 @@ Verify plugin compatibility within your {{ wrapper.label }} configuration using 
 ## Configuration parameters
 
 {% include "partials/plugin-parameters.md.j2" %}
+{% if plugin.globalDatabases %}
 
 ## Using IAM authentication with Global Databases
 
 {{ plugin.globalDatabases }}
+{% endif %}
 {% for block in wrapper_only %}
 
 {{ block }}

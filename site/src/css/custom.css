@@ -27,3 +27,9 @@
   background: var(--ifm-color-primary);
   color: #fff;
 }
+
+/* Themed diagrams: show the light or dark SVG that matches the color mode. */
+[data-theme='light'] img[src$='#gh-dark-mode-only'],
+[data-theme='dark'] img[src$='#gh-light-mode-only'] {
+  display: none;
+}

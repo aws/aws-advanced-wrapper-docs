@@ -43,6 +43,7 @@ The wrapper family currently comprises the drivers below. This section is the on
 | Wrapper                          | Docs                                                                                   | Source                                                                                          |
 |----------------------------------|----------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
 | AWS Advanced Ruby Driver Wrapper | [Read on the docs site](https://aws.github.io/aws-advanced-wrapper-docs/ruby/overview) | [aws/aws-advanced-ruby-driver-wrapper](https://github.com/aws/aws-advanced-ruby-driver-wrapper) |
+| AWS Advanced Rust Driver Wrapper | [Read on the docs site](https://aws.github.io/aws-advanced-wrapper-docs/rust/overview) | [aws/aws-advanced-rust-driver-wrapper](https://github.com/aws/aws-advanced-rust-driver-wrapper) |
 
 ### Documented in their own repositories
 

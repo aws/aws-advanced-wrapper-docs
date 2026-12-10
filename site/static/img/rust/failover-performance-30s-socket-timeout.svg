@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="failover-performance-30s-socket-timeout-title failover-performance-30s-socket-timeout-desc" id="failover-performance-30s-socket-timeout-root">
+      <title id="failover-performance-30s-socket-timeout-title">Failover time with a 30-second socket timeout</title>
+      <desc id="failover-performance-30s-socket-timeout-desc">Line chart of failover time against network outage delay for sqlx-mysql, sqlx-postgres and tokio-postgres with a 30-second socket timeout; all three fall from about 26.5 s at a 5 s delay to about 1.5 s at a 30 s delay and stay within 0.4 s of each other.</desc>
+      <defs>
+      <style>#failover-performance-30s-socket-timeout-root { --color-paper:#f5f5f5; --color-ink:#2d3142; --color-muted:#4f5d75; --font-sans:'Geist',system-ui,sans-serif; --font-serif:'Instrument Serif',serif; --font-mono:'Geist Mono',ui-monospace,monospace; }
+      #failover-performance-30s-socket-timeout-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #failover-performance-30s-socket-timeout-root .scroll { overflow-x: auto; }</style>
+        <pattern id="failover-performance-30s-socket-timeout-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="0.9" fill="#2d3142" fill-opacity="0.10"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+      <rect width="100%" height="100%" fill="url(#failover-performance-30s-socket-timeout-dots)" opacity="0.55"/>
+      <text x="16" y="40" fill="#2d3142" font-size="24" font-family="'Instrument Serif', serif">Failover time with a 30-second socket timeout</text>
+      <text x="132" y="384" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">0</text>
+      <line x1="140" y1="330" x2="900" y2="330" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="132" y="334" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">5</text>
+      <line x1="140" y1="280" x2="900" y2="280" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="132" y="284" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">10</text>
+      <line x1="140" y1="230" x2="900" y2="230" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="132" y="234" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">15</text>
+      <line x1="140" y1="180" x2="900" y2="180" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="132" y="184" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">20</text>
+      <line x1="140" y1="130" x2="900" y2="130" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="132" y="134" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">25</text>
+      <line x1="140" y1="80" x2="900" y2="80" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="132" y="84" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">30</text>
+      <line x1="140" y1="80" x2="140" y2="380" stroke="#2d3142" stroke-width="1" stroke-opacity="0.25"/>
+      <line x1="140" y1="380" x2="900" y2="380" stroke="#2d3142" stroke-width="1" stroke-opacity="0.25"/>
+      <text transform="rotate(-90 96 230)" x="96" y="230" fill="#4f5d75" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em" text-anchor="middle">FAILOVER TIME (S)</text>
+      <text x="168" y="400" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">5</text>
+      <text x="308" y="400" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">10</text>
+      <text x="448" y="400" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">15</text>
+      <text x="588" y="400" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">20</text>
+      <text x="728" y="400" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">25</text>
+      <text x="868" y="400" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">30</text>
+      <text x="520" y="420" fill="#4f5d75" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em" text-anchor="middle">NETWORK OUTAGE DELAY (S)</text>
+      <text x="896" y="112" fill="#2d3142" font-size="16" font-style="italic" font-family="'Instrument Serif', serif" text-anchor="end">Each point is about 30 s minus the outage delay, plus 1.4 to 1.8 s.</text>
+      <text x="896" y="134" fill="#2d3142" font-size="16" font-style="italic" font-family="'Instrument Serif', serif" text-anchor="end">The three drivers stay within 0.4 s of each other, so the lines overlap.</text>
+      <polyline data-series="sqlx-mysql" data-values-s="26.4,21.4,16.5,11.4,6.4,1.5" points="168,115.5 308,165.6 448,215.4 588,265.6 728,315.6 868,365.5" fill="none" stroke="#2d3142" stroke-width="1.6" stroke-linejoin="round"/>
+      <polyline data-series="sqlx-postgres" data-values-s="26.7,21.7,16.7,11.7,6.7,1.7" points="168,113.5 308,163.3 448,212.9 588,263.5 728,313.5 868,363.5" fill="none" stroke="#5e7a9b" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6,4" stroke-linecap="round"/>
+      <polyline data-series="tokio-postgres" data-values-s="26.7,21.8,16.7,11.7,6.7,1.7" points="168,112.5 308,162.1 448,213.0 588,263.3 728,313.4 868,363.2" fill="none" stroke="#9c6b50" stroke-width="2" stroke-linejoin="round" stroke-dasharray="1.5,3" stroke-linecap="round"/>
+      <circle cx="168" cy="115.5" r="7" fill="none" stroke="#2d3142" stroke-width="1.4"/>
+      <circle cx="308" cy="165.6" r="7" fill="none" stroke="#2d3142" stroke-width="1.4"/>
+      <circle cx="448" cy="215.4" r="7" fill="none" stroke="#2d3142" stroke-width="1.4"/>
+      <circle cx="588" cy="265.6" r="7" fill="none" stroke="#2d3142" stroke-width="1.4"/>
+      <circle cx="728" cy="315.6" r="7" fill="none" stroke="#2d3142" stroke-width="1.4"/>
+      <circle cx="868" cy="365.5" r="7" fill="none" stroke="#2d3142" stroke-width="1.4"/>
+      <rect x="163" y="108.5" width="10" height="10" fill="none" stroke="#5e7a9b" stroke-width="1.4"/>
+      <rect x="303" y="158.3" width="10" height="10" fill="none" stroke="#5e7a9b" stroke-width="1.4"/>
+      <rect x="443" y="207.9" width="10" height="10" fill="none" stroke="#5e7a9b" stroke-width="1.4"/>
+      <rect x="583" y="258.5" width="10" height="10" fill="none" stroke="#5e7a9b" stroke-width="1.4"/>
+      <rect x="723" y="308.5" width="10" height="10" fill="none" stroke="#5e7a9b" stroke-width="1.4"/>
+      <rect x="863" y="358.5" width="10" height="10" fill="none" stroke="#5e7a9b" stroke-width="1.4"/>
+      <path d="M 168,109.0 L 171.5,115.0 L 164.5,115.0 Z" fill="#9c6b50" stroke="#9c6b50" stroke-width="0.8" stroke-linejoin="round"/>
+      <path d="M 308,158.6 L 311.5,164.6 L 304.5,164.6 Z" fill="#9c6b50" stroke="#9c6b50" stroke-width="0.8" stroke-linejoin="round"/>
+      <path d="M 448,209.5 L 451.5,215.5 L 444.5,215.5 Z" fill="#9c6b50" stroke="#9c6b50" stroke-width="0.8" stroke-linejoin="round"/>
+      <path d="M 588,259.8 L 591.5,265.8 L 584.5,265.8 Z" fill="#9c6b50" stroke="#9c6b50" stroke-width="0.8" stroke-linejoin="round"/>
+      <path d="M 728,309.9 L 731.5,315.9 L 724.5,315.9 Z" fill="#9c6b50" stroke="#9c6b50" stroke-width="0.8" stroke-linejoin="round"/>
+      <path d="M 868,359.7 L 871.5,365.7 L 864.5,365.7 Z" fill="#9c6b50" stroke="#9c6b50" stroke-width="0.8" stroke-linejoin="round"/>
+      <line x1="16" y1="436" x2="900" y2="436" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+      <line x1="12" y1="456" x2="40" y2="456" fill="none" stroke="#2d3142" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="26" cy="456.0" r="7" fill="none" stroke="#2d3142" stroke-width="1.4"/>
+      <text x="48" y="460" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif">sqlx-mysql</text>
+      <text data-series="sqlx-mysql" x="168" y="460" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">26.4</text>
+      <text data-series="sqlx-mysql" x="308" y="460" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">21.4</text>
+      <text data-series="sqlx-mysql" x="448" y="460" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">16.5</text>
+      <text data-series="sqlx-mysql" x="588" y="460" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">11.4</text>
+      <text data-series="sqlx-mysql" x="728" y="460" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">6.4</text>
+      <text data-series="sqlx-mysql" x="868" y="460" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.5</text>
+      <line x1="12" y1="480" x2="40" y2="480" fill="none" stroke="#5e7a9b" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="6,4" stroke-linecap="round"/>
+      <rect x="21" y="475.0" width="10" height="10" fill="none" stroke="#5e7a9b" stroke-width="1.4"/>
+      <text x="48" y="484" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif">sqlx-postgres</text>
+      <text data-series="sqlx-postgres" x="168" y="484" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">26.7</text>
+      <text data-series="sqlx-postgres" x="308" y="484" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">21.7</text>
+      <text data-series="sqlx-postgres" x="448" y="484" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">16.7</text>
+      <text data-series="sqlx-postgres" x="588" y="484" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">11.7</text>
+      <text data-series="sqlx-postgres" x="728" y="484" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">6.7</text>
+      <text data-series="sqlx-postgres" x="868" y="484" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.7</text>
+      <line x1="12" y1="504" x2="40" y2="504" fill="none" stroke="#9c6b50" stroke-width="2" stroke-linejoin="round" stroke-dasharray="1.5,3" stroke-linecap="round"/>
+      <path d="M 26,500.5 L 29.5,506.5 L 22.5,506.5 Z" fill="#9c6b50" stroke="#9c6b50" stroke-width="0.8" stroke-linejoin="round"/>
+      <text x="48" y="508" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif">tokio-postgres</text>
+      <text data-series="tokio-postgres" x="168" y="508" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">26.7</text>
+      <text data-series="tokio-postgres" x="308" y="508" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">21.8</text>
+      <text data-series="tokio-postgres" x="448" y="508" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">16.7</text>
+      <text data-series="tokio-postgres" x="588" y="508" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">11.7</text>
+      <text data-series="tokio-postgres" x="728" y="508" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">6.7</text>
+      <text data-series="tokio-postgres" x="868" y="508" fill="#2d3142" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1.7</text>
+      <line x1="16" y1="532" x2="900" y2="532" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+      <text x="16" y="552" fill="#4f5d75" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">Seconds, average of 5 samples per point. Aurora MySQL 8.0 (mysql_aurora.3.10.3) and Aurora PostgreSQL 17.9,</text>
+      <text x="16" y="568" fill="#4f5d75" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">5 instances, 30 s socket timeout, failover plugin in strict_reader mode.</text>
+    </svg>

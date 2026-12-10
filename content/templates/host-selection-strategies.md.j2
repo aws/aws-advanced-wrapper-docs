@@ -75,6 +75,8 @@ Filtering to available hosts is the selector's own responsibility. The built-in 
 selector does this, and a custom one should too, or it may hand back a host the wrapper has
 already marked unavailable.
 :::
+{% elif wrapper_id == 'rust' %}
+{% include "partials/rust/host-selection-strategies.md.j2" %}
 {% else %}
 ## Available strategies
 
@@ -82,9 +84,9 @@ already marked unavailable.
 |---|---|---|---|
 | `random` | The default. Selects at random from the available hosts. | none | 2.0.0 |
 | `leastConnections` | Selects the host with the fewest currently active connections. | none | 2.2.0 |
-| `roundRobin` | Takes turns across the available hosts in a cycle. Weight the cycle to send more connections to some hosts. | `roundRobinHostWeightPairs`, `roundRobinDefaultWeight` | 2.2.5 |
+| `roundRobin` | Takes turns across the available hosts in a cycle. Weight the cycle to send more connections to some hosts. | `round_robin_host_weight_pairs`, `round_robin_default_weight` | 2.2.5 |
 | `fastestResponse` | Measures response time per host and caches the fastest. | `responseMeasurementIntervalMs` | 2.3.2 |
-| `weightedRandom` | Cumulative weighted-random selection; higher weights are chosen proportionally more often. | `weightedRandomHostWeightPairs` | 2.4.0 |
+| `weightedRandom` | Cumulative weighted-random selection; higher weights are chosen proportionally more often. | `weighted_random_host_weight_pairs` | 2.4.0 |
 | `lowestLoad` | Selects the least-loaded host, from CPU and lag. | `lowestLoadCpuWeight`, `lowestLoadLagWeight` | 4.1.0 |
 | `lowestLoadByCpu` | `lowestLoad` with CPU-dominant defaults (CPU 100, lag 1). | as `lowestLoad` | 4.2.0 |
 | `lowestLoadByLag` | `lowestLoad` with lag-dominant defaults (CPU 1, lag 100). | as `lowestLoad` | 4.2.0 |
@@ -97,10 +99,10 @@ already marked unavailable.
 
 | Parameter | Applies to | Description | Default |
 |---|---|---|---|
-| `roundRobinHostWeightPairs` | `roundRobin` | Comma-separated `<host>:<weight>` pairs. The weight is how many connections go to that host per cycle, so `instance-1:1,instance-2:4` sends four connections to `instance-2` for every one to `instance-1`. Each weight must be an integer of 1 or more. | none |
-| `roundRobinDefaultWeight` | `roundRobin` | Weight for any host not named in `roundRobinHostWeightPairs` — for instance an instance added to the cluster after weights were set. Must be an integer of 1 or more. | `1` |
+| `round_robin_host_weight_pairs` | `roundRobin` | Comma-separated `<host>:<weight>` pairs. The weight is how many connections go to that host per cycle, so `instance-1:1,instance-2:4` sends four connections to `instance-2` for every one to `instance-1`. Each weight must be an integer of 1 or more. | none |
+| `round_robin_default_weight` | `roundRobin` | Weight for any host not named in `round_robin_host_weight_pairs` — for instance an instance added to the cluster after weights were set. Must be an integer of 1 or more. | `1` |
 | `responseMeasurementIntervalMs` | `fastestResponse` | Interval between response-time measurements per host. | `30000` |
-| `weightedRandomHostWeightPairs` | `weightedRandom` | Comma-separated `<host>:<weight>` pairs, weights integers of 1 or more. Overrides the per-host weight. | none |
+| `weighted_random_host_weight_pairs` | `weightedRandom` | Comma-separated `<host>:<weight>` pairs, weights integers of 1 or more. Overrides the per-host weight. | none |
 | `lowestLoadCpuWeight` / `highestLoadCpuWeight` | load strategies | Weight of CPU utilization percent in the load calculation. | `1` |
 | `lowestLoadLagWeight` / `highestLoadLagWeight` | load strategies | Weight of lag in milliseconds in the load calculation. | `100` |
 

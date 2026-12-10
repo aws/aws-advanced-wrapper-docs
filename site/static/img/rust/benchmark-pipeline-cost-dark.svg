@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 436" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="benchmark-pipeline-cost-dark-title benchmark-pipeline-cost-dark-desc" id="benchmark-pipeline-cost-dark-root">
+      <title id="benchmark-pipeline-cost-dark-title">Plugin pipeline cost per execute call</title>
+      <desc id="benchmark-pipeline-cost-dark-desc">Bar chart of the plugin pipeline cost per execute call, rising from 3.20 microseconds with no plugins to 3.85 with the default plugins and 6.81 with automatic read/write splitting on alternating calls.</desc>
+      <defs>
+      <style>#benchmark-pipeline-cost-dark-root { --color-paper:#2d3142; --color-ink:#f5f5f5; --color-muted:#bfc0c0; --font-sans:'Geist',system-ui,sans-serif; --font-serif:'Instrument Serif',serif; --font-mono:'Geist Mono',ui-monospace,monospace; }
+      #benchmark-pipeline-cost-dark-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #benchmark-pipeline-cost-dark-root .scroll { overflow-x: auto; }</style>
+        <pattern id="benchmark-pipeline-cost-dark-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="0.9" fill="#f5f5f5" fill-opacity="0.08"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="#2d3142"/>
+      <rect width="100%" height="100%" fill="url(#benchmark-pipeline-cost-dark-dots)" opacity="0.55"/>
+      <text x="16" y="40" fill="#f5f5f5" font-size="24" font-family="'Instrument Serif', serif">Plugin pipeline cost per execute call</text>
+      <text x="320.0" y="334" fill="#bfc0c0" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">0</text>
+      <line x1="392.5" y1="72" x2="392.5" y2="316" stroke="#f5f5f5" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="392.5" y="334" fill="#bfc0c0" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">1</text>
+      <line x1="465.0" y1="72" x2="465.0" y2="316" stroke="#f5f5f5" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="465.0" y="334" fill="#bfc0c0" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2</text>
+      <line x1="537.5" y1="72" x2="537.5" y2="316" stroke="#f5f5f5" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="537.5" y="334" fill="#bfc0c0" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">3</text>
+      <line x1="610.0" y1="72" x2="610.0" y2="316" stroke="#f5f5f5" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="610.0" y="334" fill="#bfc0c0" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">4</text>
+      <line x1="682.5" y1="72" x2="682.5" y2="316" stroke="#f5f5f5" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="682.5" y="334" fill="#bfc0c0" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">5</text>
+      <line x1="755.0" y1="72" x2="755.0" y2="316" stroke="#f5f5f5" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="755.0" y="334" fill="#bfc0c0" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">6</text>
+      <line x1="827.5" y1="72" x2="827.5" y2="316" stroke="#f5f5f5" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="827.5" y="334" fill="#bfc0c0" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">7</text>
+      <line x1="900.0" y1="72" x2="900.0" y2="316" stroke="#f5f5f5" stroke-width="0.8" stroke-opacity="0.08"/>
+      <text x="900.0" y="334" fill="#bfc0c0" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">8</text>
+      <line x1="320" y1="72" x2="320" y2="316" stroke="#f5f5f5" stroke-width="1" stroke-opacity="0.20"/>
+      <text x="610" y="354" fill="#bfc0c0" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em" text-anchor="middle">MEAN TIME PER EXECUTE CALL (µs)</text>
+      <text x="308" y="102" fill="#f5f5f5" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="end">No plugins</text>
+      <rect x="320" y="88" width="232.0" height="20" fill="#2d3142"/>
+      <rect data-value="3.2" x="320" y="88" width="232.0" height="20" fill="#bfc0c0" stroke="#bfc0c0" stroke-width="1" fill-opacity="0.15"/>
+      <text x="558.0" y="102.0" fill="#bfc0c0" font-size="11" font-family="'Geist Mono', ui-monospace, monospace">3.20</text>
+      <text x="308" y="142" fill="#f5f5f5" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="end">Default plugins</text>
+      <rect x="320" y="128" width="279.1" height="20" fill="#2d3142"/>
+      <rect data-value="3.85" x="320" y="128" width="279.1" height="20" fill="#f08a59" stroke="#f08a59" stroke-width="1" fill-opacity="0.22"/>
+      <text x="605.1" y="142.0" fill="#f5f5f5" font-size="11" font-family="'Geist Mono', ui-monospace, monospace">3.85</text>
+      <text x="308" y="182" fill="#f5f5f5" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="end">Default + SQL parser</text>
+      <rect x="320" y="168" width="329.9" height="20" fill="#2d3142"/>
+      <rect data-value="4.55" x="320" y="168" width="329.9" height="20" fill="#bfc0c0" stroke="#bfc0c0" stroke-width="1" fill-opacity="0.15"/>
+      <text x="655.9" y="182.0" fill="#bfc0c0" font-size="11" font-family="'Geist Mono', ui-monospace, monospace">4.55</text>
+      <text x="308" y="222" fill="#f5f5f5" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="end">Automatic read/write splitting, reads</text>
+      <rect x="320" y="208" width="392.2" height="20" fill="#2d3142"/>
+      <rect data-value="5.41" x="320" y="208" width="392.2" height="20" fill="#bfc0c0" stroke="#bfc0c0" stroke-width="1" fill-opacity="0.15"/>
+      <text x="718.2" y="222.0" fill="#bfc0c0" font-size="11" font-family="'Geist Mono', ui-monospace, monospace">5.41</text>
+      <text x="308" y="262" fill="#f5f5f5" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="end">Automatic read/write splitting, writes</text>
+      <rect x="320" y="248" width="412.5" height="20" fill="#2d3142"/>
+      <rect data-value="5.69" x="320" y="248" width="412.5" height="20" fill="#bfc0c0" stroke="#bfc0c0" stroke-width="1" fill-opacity="0.15"/>
+      <text x="738.5" y="262.0" fill="#bfc0c0" font-size="11" font-family="'Geist Mono', ui-monospace, monospace">5.69</text>
+      <text x="308" y="302" fill="#f5f5f5" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="end">Automatic read/write splitting, alternating</text>
+      <rect x="320" y="288" width="493.7" height="20" fill="#2d3142"/>
+      <rect data-value="6.81" x="320" y="288" width="493.7" height="20" fill="#bfc0c0" stroke="#bfc0c0" stroke-width="1" fill-opacity="0.15"/>
+      <text x="819.7" y="302.0" fill="#bfc0c0" font-size="11" font-family="'Geist Mono', ui-monospace, monospace">6.81</text>
+      <line x1="16" y1="380" x2="900" y2="380" stroke="#f5f5f5" stroke-width="0.8" stroke-opacity="0.10"/>
+      <text x="16" y="402" fill="#bfc0c0" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">CPU only, mock database. Direct call without the pipeline: 0.01 µs.</text>
+      <text x="16" y="420" fill="#bfc0c0" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">Criterion means, GitHub-hosted ubuntu runner, run 47986538174.</text>
+    </svg>

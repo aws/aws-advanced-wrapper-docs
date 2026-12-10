@@ -77,11 +77,14 @@ Usages for this pipeline include:
 
 The AWS Advanced Ruby Driver Wrapper performs graceful teardown through
 `AwsAdvancedRubyDriverWrapper.shutdown`, invoked automatically by an `at_exit`
-hook installed in `lib/aws_advanced_ruby_driver_wrapper.rb`. `TERM`/`INT`
-signal traps simply call `exit`, so the real teardown always runs from the
-`at_exit` hook (acquiring locks or joining threads inside a signal-trap context
-is unsafe in Ruby and can deadlock). `shutdown` stops the Blue/Green status
-providers and then calls `release_resources`, which shuts down the shared
-`MonitorService`, releases the `EventPublisher`'s background thread, and clears
-the wrapper's caches. `shutdown` is safe to call more than once, so you may also
-invoke it directly for a deterministic shutdown.
+hook installed in `lib/aws_advanced_ruby_driver_wrapper.rb`. `shutdown` stops
+the Blue/Green status providers and then calls `release_resources`, which shuts
+down the shared `MonitorService`, releases the `EventPublisher`'s background
+thread, and clears the wrapper's caches. `shutdown` is safe to call more than
+once, so you may also invoke it directly for a deterministic shutdown.
+
+The gem does **not** install `TERM`/`INT` signal handlers. Ruby's default
+handlers call `exit`, which triggers `at_exit` and therefore `shutdown`
+automatically — without replacing the application's own handlers. This means
+Puma's graceful shutdown, Shoryuken's `SIGTERM` drain, and container
+exit-status reporting are unaffected by requiring the gem.

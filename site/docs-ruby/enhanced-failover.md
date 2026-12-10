@@ -154,7 +154,7 @@ In addition to parameters for the underlying database driver, configure the foll
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `failover_mode` | String | No | depends on URL | Defines the target role during failover: `strict_writer`, `reader_or_writer`, or `strict_reader`. A read-only cluster endpoint defaults to `reader_or_writer`; other URLs default to `strict_writer`. |
-| `cluster_instance_host_pattern` | String | Required for IP addresses and custom domains; otherwise No | auto-derived for recognizable RDS endpoints | Pattern used to build instance endpoints when the connection host is not a recognizable RDS endpoint. Use `?` as the instance identifier placeholder. |
+| `cluster_instance_host_pattern` | String | Required for IP addresses and custom domains in front of an Aurora or RDS Multi-AZ DB cluster; otherwise No | auto-derived for recognizable RDS endpoints | Pattern used to build instance endpoints when the connection host is not a recognizable RDS endpoint. Use `?` as the instance identifier placeholder. If the connection host is not a recognized RDS endpoint and this is not set on an Aurora or RDS Multi-AZ DB cluster, the wrapper logs a warning when the connection opens, and failover raises `FailoverFailedError` immediately. Set it to `?` if bare instance identifiers resolve in your environment. See [Host pattern](#host-pattern). |
 | `cluster_topology_refresh_rate_sec` | Float | No | `5.0` | Regular interval at which the topology monitor refreshes the cluster when it is stable. *(sec)* |
 | `failover_timeout_sec` | Float | No | `300.0` | Maximum time allowed to reconnect to a new writer or reader after failover starts. *(sec)* |
 | `cluster_topology_high_refresh_rate_sec` | Float | No | `0.1` | Interval between topology updates during the high-rate period after a new writer is detected. *(sec)* |
@@ -162,10 +162,28 @@ In addition to parameters for the underlying database driver, configure the foll
 | `failover_reader_host_selector_strategy` | String | No | `random` | Strategy used to select a reader node during reader failover. |
 | `cluster_id` | String | Required when one application uses multiple clusters; otherwise No | `1` | Unique identifier for a cluster. Connections with the same identifier share one topology monitor and cache; different clusters must use different identifiers. |
 | `enable_connect_failover` | Boolean | No | `false` | Enables cluster-aware failover when the initial connection fails because of a network exception. The initial connection may be redirected to another instance. |
+| `pg_query_timeout_sec` | Float | No | `0.0` | Client-side timeout in seconds for the wrapper's own PostgreSQL queries: topology, host role checks, dialect detection, Blue/Green status, the failover `ROLLBACK`, and the KMS Encryption Plugin's key store. Never applies to application queries. On expiry, the query fails with a `PG::ConnectionBad` (a network error; `ActiveRecord::ConnectionFailed` under the wrapped adapter). `0` disables the timeout. The topology and Blue/Green monitors each default to `5` seconds when this property is unset, and can be overridden individually with `topology_monitoring_pg_query_timeout_sec` and `bg_monitoring_pg_query_timeout_sec`; setting those to `0` disables the timeout for that monitor. MySQL connections are not affected. *(sec)* |
 
 ### Host pattern
 
 When connecting through an IP address, CNAME, custom domain, or another endpoint that does not contain a recognizable RDS instance pattern, set `cluster_instance_host_pattern`. Use `?` as the placeholder for the DB instance identifier. For example, if instance endpoints follow `instanceIdentifier.customHost`, use `?.customHost` as the pattern. The wrapper uses this pattern to build per-instance endpoints while it discovers topology.
+
+The wrapper checks for a missing pattern when a connection opens, once it has identified the
+database as an Aurora or RDS Multi-AZ DB cluster. A single RDS instance or a community database behind an
+IP address does not need the pattern, so it is not affected. If the connection host is not a
+recognized RDS endpoint and `cluster_instance_host_pattern` is not set, the wrapper logs a warning
+once per host and the connection opens. The warning names the host and the two fixes: set
+`cluster_instance_host_pattern` (for example, `?.XXX.us-east-1.rds.amazonaws.com`), or remove
+`failover` from `wrapper_plugins` (when `wrapper_plugins` is not set, `failover` comes from the
+default plugin list).
+
+If a failover starts in this configuration, it raises `FailoverFailedError` immediately, with the
+same explanation as the warning, instead of retrying instance hosts that can't be resolved until
+`failover_timeout_sec` passes.
+
+If bare instance identifiers resolve in your environment, for example through a DNS search domain,
+set `cluster_instance_host_pattern: "?"`. An explicitly set pattern turns off both the warning and
+the immediate failure, so failover connects to the bare instance identifiers as before.
 
 :::warning
 When using a CNAME or custom domain, set both the instance host pattern and the cluster identifier. Without the pattern, topology discovery cannot construct resolvable per-instance hostnames.
@@ -206,7 +224,7 @@ a specific **error class**.
 
 ### FailoverFailedError
 
-The original connection failed, and the wrapper could not reconnect to a new instance before the failover attempt ended. Wait until the server is available, then reconnect.
+The original connection failed, and the wrapper could not reconnect to a new instance before the failover attempt ended. Wait until the server is available, then reconnect. If the message starts with `Failover is not possible` and names `cluster_instance_host_pattern`, the connection host is not a recognized RDS endpoint and the pattern is not set, so the wrapper cannot build DB instance hosts. Set `cluster_instance_host_pattern` instead of retrying.
 
 ### FailoverSuccessError
 
@@ -280,6 +298,18 @@ outcome differs by error:
   `rescue` sees `AwsAdvancedRubyDriverWrapper::Errors::FailoverSuccessError`, not an
   ActiveRecord error. The connection is live and pointed at the new writer; replay the
   work.
+
+  :::note Changed in 1.2.0
+  When a successful failover happens during ActiveRecord's connection check (`active?`),
+  `FailoverSuccessError` is **not** raised. The adapter reconnects silently, `active?`
+  returns `false`, and ActiveRecord opens a fresh connection on the next checkout as it
+  does for any dead connection. `TransactionStateUnknownError` is still raised when an
+  ActiveRecord transaction was open at the time of the check, because that transaction
+  was lost. When failover happens during `reset!`, the reset completes on the new writer
+  instead of raising. `active?` returns `false` and `reset!` raises
+  `ActiveRecord::ConnectionFailed` if failover fails. `aws_mysql2` and `aws_trilogy`
+  are unchanged by these `active?` and `reset!` changes.
+  :::
 - **`TransactionStateUnknownError`** — failover succeeded while a transaction was open.
   Handled the same way, and also re-raised unchanged. The transaction's outcome is
   genuinely unknown, so check before retrying anything that is not idempotent.
@@ -304,6 +334,15 @@ so statements prepared on the old physical connection are re-prepared automatica
 their next use rather than failing. Anything else your application depends on — search
 path, timezone, temporary tables, advisory locks — is yours to re-apply before replaying
 work.
+
+:::note Changed in 1.2.0
+The `Method invoked against old connection` error — raised when code outside of
+`with_raw_connection` touches the raw connection after a failover — now carries
+`needs_reconfiguration: true` (previously `false`). The adapter clears ActiveRecord's
+prepared-statement cache and re-applies connection settings on the first occurrence,
+so queries no longer fail on every statement prepared before the failover until the
+connection is discarded.
+:::
 
 ## Re-applying session state automatically after failover
 
@@ -343,3 +382,14 @@ The topology monitor runs in background threads, and those threads do not surviv
 the child starts its own monitors on first use and leaves the parent's monitoring
 connections untouched, so the child discovers topology and fails over on its own.
 Failover works in forked workers with no extra configuration.
+
+## Topology monitor resilience
+
+:::note Changed in 1.2.0
+Before 1.2.0, a transient authentication failure during topology monitoring — such as
+a password rotation in progress or a Multi-AZ writer reboot — permanently stopped the
+monitor thread, leaving the wrapper with a stale topology until the connection was
+restarted. The monitor now backs off and retries these failures the same way it retries
+other connection errors. Dead per-instance monitor threads are also respawned on the
+next monitoring cycle rather than silently dropped.
+:::

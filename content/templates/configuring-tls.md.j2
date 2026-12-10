@@ -2,6 +2,9 @@
 title: {{ page_title }}
 ---
 
+{% if wrapper_id == 'rust' %}
+{% include "partials/rust/configuring-tls.md.j2" %}
+{% else %}
 Traffic between the {{ wrapper.wrapperName }} and your database cluster can be secured
 with TLS/SSL. TLS is configured with the same connection properties you would use with
 the underlying `mysql2` or `pg` driver directly: the wrapper passes those properties
@@ -146,3 +149,4 @@ TLS is not optional in practice when a credential travels over the connection:
 
 In both cases TLS with verification is what keeps that credential from being readable, or
 the server from being impersonated, in transit.
+{% endif %}

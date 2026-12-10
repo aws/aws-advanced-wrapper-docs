@@ -44,6 +44,14 @@ export default function Home() {
                       >
                         Read the {w.label} docs
                       </Link>
+                      {w.apiReference && (
+                        <Link
+                          className="button button--secondary button--block margin-top--sm"
+                          to={`${baseUrl}${w.id}/${w.apiReference}`.replace('//', '/')}
+                        >
+                          {w.label} API reference
+                        </Link>
+                      )}
                     </div>
                   </div>
                 </div>

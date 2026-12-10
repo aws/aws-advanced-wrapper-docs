@@ -28,11 +28,17 @@ title: {{ page_title }}
 
 ## Aurora Integration Tests
 
+{% if dg.auroraTestsIntro %}
+{{ dg.auroraTestsIntro }}
+{% else %}
 The Aurora integration tests are focused on testing connection strings and failover capabilities of the wrapper. The tests are run in Docker but make a connection to test against an Aurora cluster. PostgreSQL and MySQL tests are currently supported.
+{% endif %}
+{% if dg.hasStandardTests is not defined or dg.hasStandardTests %}
 
 ## Standard Integration Tests
 
 These integration tests are focused on testing connection strings against a local database inside a Docker container. PostgreSQL and MySQL tests are currently supported.
+{% endif %}
 
 ## Environment Variables
 

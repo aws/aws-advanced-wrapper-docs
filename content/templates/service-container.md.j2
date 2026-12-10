@@ -7,6 +7,12 @@ title: {{ page_title }}
 
 The {{ dg.containerName }} bundles the discrete services a plugin needs. A plugin reaches into the container to get the current connection, host/topology info, shared caches, background monitors, and events — instead of doing that work itself. Shared services are reused across connections; the rest are per-connection.
 
+{% if wrapper_id == 'rust' %}
+![The service container, showing a plugin reaching per-connection services and services shared per App through its PipelineContext.](/img/rust/service-container.svg#gh-light-mode-only)
+![The service container, showing a plugin reaching per-connection services and services shared per App through its PipelineContext.](/img/rust/service-container-dark.svg#gh-dark-mode-only)
+
+*A plugin reaches every service through the `PipelineContext` passed to each pipeline method: `ctx.plugin_service` for this connection's services and `ctx.core_services` for the services shared with the `App`. The monitor service runs background monitors that open their own database connection to query topology.*
+{% else %}
 ```mermaid
 flowchart TB
   plugin["Plugin<br/>(reaches into the container)"]
@@ -48,6 +54,7 @@ flowchart TB
   %% monitor (e.g. the topology monitor querying cluster topology).
   mon -->|"separate connection: queries topology"| db
 ```
+{% endif %}
 
 The {{ dg.productName }} groups its internal capabilities into a **service container** — a bundle of discrete services that plugins reach into instead of doing the work themselves. It includes a plugin manager that drives the [pipelines](./pipelines), a service that tracks the current connection and host list, a storage service for shared caches, a monitor service for background monitors, and an event publisher.
 

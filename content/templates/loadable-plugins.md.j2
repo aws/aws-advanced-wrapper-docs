@@ -2,6 +2,9 @@
 ---
 title: {{ page_title }}
 ---
+{% if wrapper_id == 'rust' %}
+{% include "partials/rust/loadable-plugins.md.j2" %}
+{% else %}
 
 # Plugins As Loadable Modules
 
@@ -65,3 +68,4 @@ When creating custom plugins, it is important to **avoid** the following bad pra
    - the plugin should always call the pipeline lambdas
 4. Running long tasks synchronously:
    - the {{ dg.methodTerm }} are executed by all subscribed plugins synchronously; if one plugin runs a long task during the execution it blocks the execution for the other plugins
+{% endif %}

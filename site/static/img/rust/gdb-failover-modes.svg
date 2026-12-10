@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="gdb-failover-modes-title gdb-failover-modes-desc" id="gdb-failover-modes-root">
+        <title id="gdb-failover-modes-title">Which failover mode applies</title>
+        <desc id="gdb-failover-modes-desc">The Global Database Failover Plugin applies active_home_failover_mode when the new writer is in the home region or its region cannot be read, and inactive_home_failover_mode otherwise, and the mode value decides whether it reconnects to the writer or a reader.</desc>
+        <defs>
+      <style>#gdb-failover-modes-root { --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace; }
+      #gdb-failover-modes-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #gdb-failover-modes-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#gdb-failover-modes-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="gdb-failover-modes-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="gdb-failover-modes-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <line x1="480" y1="80" x2="480" y2="116" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gdb-failover-modes-arrow)"/>
+        <line x1="360" y1="172" x2="300" y2="172" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gdb-failover-modes-arrow)"/>
+        <line x1="600" y1="172" x2="660" y2="172" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gdb-failover-modes-arrow)"/>
+        <path d="M 480,228 L 480,248 Q 480,256 472,256 L 222,256 Q 214,256 214,248 L 214,200" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gdb-failover-modes-arrow)"/>
+        <line x1="126" y1="200" x2="126" y2="320" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gdb-failover-modes-arrow)"/>
+        <line x1="790" y1="200" x2="790" y2="320" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gdb-failover-modes-arrow)"/>
+        <line x1="480" y1="444" x2="480" y2="484" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gdb-failover-modes-arrow)"/>
+        <rect x="316" y="166" width="28" height="12" rx="2" fill="#f5f5f5"/><text x="330" y="175" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">YES</text>
+        <rect x="619" y="166" width="22" height="12" rx="2" fill="#f5f5f5"/><text x="630" y="175" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">NO</text>
+        <rect x="313" y="250" width="68" height="12" rx="2" fill="#f5f5f5"/><text x="347" y="259" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">UNREADABLE</text>
+        <rect x="360" y="32" width="240" height="48" rx="20" fill="#2d3142" stroke="#2d3142" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <text x="480" y="51.5" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Failover starts</text>
+        <text x="480" y="67.5" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">topology refreshed, new writer found</text>
+        <polygon points="480,116 600,172 480,228 360,172" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+        <text x="480" y="160.0" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">New writer in</text>
+        <text x="480" y="175.0" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">home region?</text>
+        <text x="480" y="191.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">failover_home_region</text>
+        <rect x="40" y="144" width="260" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="170" y="167.5" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Active home</text>
+        <text x="170" y="183.5" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">active_home_failover_mode</text>
+        <rect x="660" y="144" width="260" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="790" y="167.5" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Inactive home</text>
+        <text x="790" y="183.5" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">inactive_home_failover_mode</text>
+        <rect x="40" y="320" width="880" height="124" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="480" y="344" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">The mode value picks the target</text>
+        <line x1="64" y1="356" x2="896" y2="356" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+        <text x="64" y="376" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">strict_writer</text>
+        <text x="540" y="376" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">the one writer, in whichever region it is</text>
+        <text x="64" y="398" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">strict_home_reader, strict_out_of_home_reader, strict_any_reader</text>
+        <text x="540" y="398" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">a reader in the home, another or any region</text>
+        <text x="64" y="420" fill="#2d3142" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">home_reader_or_writer, out_of_home_reader_or_writer, any_reader_or_writer</text>
+        <text x="540" y="420" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">a reader in that region, or the writer</text>
+        <rect x="360" y="484" width="240" height="48" rx="20" fill="#2d3142" stroke="#2d3142" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <text x="480" y="503.5" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Reconnect to the target</text>
+        <text x="480" y="519.5" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">until failover_timeout_ms</text>
+        <line x1="40" y1="560" x2="920" y2="560" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+        <text x="40" y="576" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+        <rect x="40" y="592" width="24" height="12" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <text x="72" y="601" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Start / end</text>
+        <polygon points="153,598 165,592 177,598 165,604" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="185" y="601" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Decision</text>
+        <rect x="251" y="592" width="24" height="12" rx="2" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+        <text x="283" y="601" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Deciding check</text>
+        <rect x="378" y="592" width="24" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="410" y="601" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Mode in force</text>
+        <line x1="500" y1="598" x2="524" y2="598" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#gdb-failover-modes-arrow)"/>
+        <text x="532" y="601" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Flow</text>
+      </svg>

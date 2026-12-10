@@ -70,9 +70,13 @@ When multiple connections share the same `{{ cluster_id.wrappers[wrapper_id].par
 
 - **One topology monitor per {{ cluster_id.wrappers[wrapper_id].paramName }}** — the wrapper runs a background task (the **topology monitor**) that refreshes cluster topology at regular intervals. All connections with the same `{{ cluster_id.wrappers[wrapper_id].paramName }}` share this single topology monitor, reducing overhead.
 - **Shared topology cache** — all connections with the same `{{ cluster_id.wrappers[wrapper_id].paramName }}` see the same up-to-date host list and roles (writer vs. reader).
-- **Shared topology monitor context** — the topology monitor uses credentials and connection settings from the first connection that creates it. Subsequent connections reuse that topology monitor, regardless of their own user or database. If you need the topology monitor to use different timeouts or connection settings than your application connections, use the `topology_monitoring_*` property prefix on all connections with that `{{ cluster_id.wrappers[wrapper_id].paramName }}` so the topology monitor gets the intended configuration from the first connection to create it.
+- **Shared topology monitor context** — the topology monitor uses credentials and connection settings from the first connection that creates it. Subsequent connections reuse that topology monitor, regardless of their own user or database. If you need the topology monitor to use different timeouts or connection settings than your application connections, use the `{{ cluster_id.wrappers[wrapper_id].monitoringPrefixPattern }}` property prefix on all connections with that `{{ cluster_id.wrappers[wrapper_id].paramName }}` so the topology monitor gets the intended configuration from the first connection to create it.
 
 For full configuration details, see [Configuring topology-monitoring connections in the Enhanced Failover Plugin](./enhanced-failover#configuring-topology-monitoring-connections).
+{% if cluster_id.wrappers[wrapper_id].scopeNote %}
+
+{{ cluster_id.wrappers[wrapper_id].scopeNote | trim }}
+{% endif %}
 
 ## Choosing {{ cluster_id.wrappers[wrapper_id].paramName }} values
 
@@ -88,7 +92,7 @@ The exact value is up to you. What matters is consistency: all connections that 
 
 Sharing a `{{ cluster_id.wrappers[wrapper_id].paramName }}` reduces overhead:
 
-- **One monitor thread** instead of many monitoring the same cluster.
+- **One monitor {{ cluster_id.wrappers[wrapper_id].monitorUnit | default('thread') }}** instead of many monitoring the same cluster.
 - **One topology cache** instead of many caches holding the same information.
 - **One set of host tracking** for failover and connection routing.
 

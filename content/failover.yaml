@@ -23,12 +23,16 @@
 typeNames:
   string:
     ruby: "String"
+    rust: "String"
   boolean:
     ruby: "Boolean"
+    rust: "Boolean"
   integer:
     ruby: "Integer"
+    rust: "Integer"
   float:
     ruby: "Float"
+    rust: "Float"
 
 # ---------------------------------------------------------------------------
 # This page's plugin identity.
@@ -37,6 +41,7 @@ page:
   pluginGroup: failover
   thisCode:
     ruby: failover
+    rust: failover
 
 pluginGroupLabels:
   failover: "failover"
@@ -276,6 +281,297 @@ wrappers:
                 Not sure which plugins you need? [Set up by Scenario](setup) builds a
                 configuration from a few questions about your application.
 
+  rust:
+    wrapperName: "AWS Advanced Rust Driver Wrapper"
+    label: "Rust"
+    featureBlurb: "fast failover, automatic read/write splitting, IAM, AWS Secrets Manager and SAML federated authentication, KMS column encryption, Blue/Green Deployment support, and more"
+    availableSince: "1.0.0 (default plugin)"
+    codeLang: "rust"
+    pluginListParam: "wrapper_plugins"
+    compatibilityGuide: "../compatibility"
+    pluginGroups:
+      failover: [failover, gdb_failover]
+      auth: [iam, aws_secrets_manager, federated_auth, okta]
+    connectSnippet: |
+      let app = App::new();
+      let mut client = connect(
+          &app,
+          "host=my-cluster.cluster-xyz.us-east-1.rds.amazonaws.com port=5432 \
+           user=<username> password=<password> dbname=mydb \
+           wrapper_plugins=failover failover_timeout_ms=300000",
+          tls,
+      )
+      .await?;
+
+    # The Overview page's "Getting started" section. tokio-postgres comes first
+    # because its examples are the most complete; the sqlx crates follow. The
+    # crates are published to crates.io, so installation is a regular Cargo
+    # dependency.
+    gettingStarted:
+      note: "Requires Rust 1.100 or later and the Tokio runtime. The wrapper builds on `tokio-postgres` 0.7.19 or later within 0.7 and `sqlx` 0.8.6 or later within 0.8, with optional connection pooling through `deadpool` 0.13. Version 1.0.0 supports only `sqlx` 0.8, not `sqlx` 0.9 or later. The crates are published on [crates.io](https://crates.io/crates/aws-advanced-rust-wrapper-tokio-postgres)."
+      steps:
+        - title: "1. Add the crate"
+          blocks:
+            - text: |-
+                Add the crate that matches your driver:
+
+                - `aws-advanced-rust-wrapper-tokio-postgres` for `tokio-postgres` (PostgreSQL)
+                - `aws-advanced-rust-wrapper-sqlx-postgres` for `sqlx` with PostgreSQL
+                - `aws-advanced-rust-wrapper-sqlx-mysql` for `sqlx` with MySQL
+
+                To pool connections, add the pool crate for your driver as well:
+                `aws-advanced-rust-wrapper-deadpool-tokio-postgres`,
+                `aws-advanced-rust-wrapper-deadpool-sqlx-postgres`, or
+                `aws-advanced-rust-wrapper-deadpool-sqlx-mysql`. See
+                [Pool connections](#pool-connections).
+
+                :::warning sqlx support is limited in 1.0.0
+                The `sqlx` crates provide a connection type, not a full `sqlx` driver.
+                `sqlx::Pool`, the `sqlx::Connection` and `sqlx::Acquire` traits,
+                `sqlx::migrate!`, `#[sqlx::test]`, `COPY`, and `PgListener` (`LISTEN`)
+                do not work with them. See [Or connect through sqlx](#or-connect-through-sqlx)
+                for what is supported and the workarounds.
+                :::
+            - lang: toml
+              code: |
+                # Cargo.toml
+                [dependencies]
+                aws-advanced-rust-wrapper-tokio-postgres = "1.0.0"
+                rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+                tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+                tokio-postgres-rustls = "0.14"
+            - text: |-
+                Plugins that call AWS services, and connection pooling, are behind Cargo
+                features. None of them is enabled by default:
+
+                - `iam` for the `iam` plugin
+                - `aws-secrets-manager` for the `aws_secrets_manager` plugin
+                - `federated-auth` for the `federated_auth` plugin (ADFS)
+                - `okta` for the `okta` plugin
+                - `kms` for the `kms_encryption` plugin
+                - `gdb-auth` for Aurora Global Database writer endpoints with the `iam`,
+                  `federated_auth`, and `okta` plugins
+                - `deadpool-internal-pooling` for the pool the wrapper keeps for the
+                  connections its plugins open internally
+
+                Enable features on the driver crate, not on
+                `aws-advanced-rust-wrapper-core`. A connection that names a plugin
+                whose feature is not enabled fails with an error when it opens.
+            - lang: toml
+              code: |
+                aws-advanced-rust-wrapper-tokio-postgres = { version = "1.0.0", features = ["iam"] }
+
+        - title: "2. Connect through an App"
+          blocks:
+            - text: >-
+                Create one `App` and pass it to every connect call. The `App` holds the
+                caches and background monitors that its connections share, such as the
+                cluster topology and cached IAM tokens. Connections opened through
+                different `App` values share none of this, so one `App` per process is
+                usually right. Keep it alive while its connections are in use: dropping
+                it stops its monitors.
+            - lang: rust
+              code: |
+                // main.rs
+                use aws_advanced_rust_wrapper_tokio_postgres::{App, AwsGenericClient, connect};
+                use rustls::pki_types::{CertificateDer, pem::PemObject};
+                use rustls::{ClientConfig, RootCertStore};
+                use tokio_postgres_rustls::MakeRustlsConnect;
+
+                #[tokio::main]
+                async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+                    // Install a rustls crypto provider once, at startup.
+                    rustls::crypto::ring::default_provider()
+                        .install_default()
+                        .expect("install the rustls crypto provider");
+
+                    // Trust the RDS certificate bundle.
+                    let mut roots = RootCertStore::empty();
+                    for cert in CertificateDer::pem_file_iter("/path/to/global-bundle.pem")? {
+                        roots.add(cert?)?;
+                    }
+                    let tls = MakeRustlsConnect::new(
+                        ClientConfig::builder()
+                            .with_root_certificates(roots)
+                            .with_no_client_auth(),
+                    );
+
+                    let app = App::new();
+                    let mut client = connect(
+                        &app,
+                        "host=my-cluster.cluster-xyz.us-east-1.rds.amazonaws.com port=5432 \
+                         user=<username> password=<password> dbname=mydb sslmode=require",
+                        tls,
+                    )
+                    .await?;
+
+                    let row = client.query_one("SELECT 1", &[]).await?;
+                    let one: i32 = row.get(0);
+                    println!("{one}");
+                    Ok(())
+                }
+            - text: >-
+                Download the
+                [RDS certificate bundle](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html)
+                and point the example at it. `tokio-postgres` accepts only `disable`,
+                `prefer`, and `require` for `sslmode`, so the example sets `require`, and the
+                `rustls` connector still verifies the certificate chain and the hostname.
+                Install the crypto provider explicitly, because the AWS SDK crates that some
+                features pull in bring a second provider and `rustls` panics when it cannot
+                choose one. [Configuring TLS/SSL](configuring-tls) covers the TLS settings
+                for each crate.
+            - text: >-
+                The connection string is the libpq `key=value` string or `postgres://`
+                URL that `tokio-postgres` already accepts. Wrapper properties go in the
+                same string, and the wrapper removes them before the string reaches the
+                driver. When `wrapper_plugins` is not set, the wrapper loads
+                `initial_connection` and `failover`, so the connection already recovers
+                when the cluster promotes a new writer. There is no host monitoring plugin
+                in 1.0.0, so a failover starts when an operation on the connection fails
+                with a network error, not from a background health check. Setting `wrapper_plugins` replaces
+                the default list rather than adding to it, so list the defaults you want
+                to keep. An empty value (`wrapper_plugins=`) loads no plugins at all.
+            - lang: rust
+              code: |
+                let conn_str = "host=my-cluster.cluster-xyz.us-east-1.rds.amazonaws.com port=5432 \
+                                user=iam_user dbname=mydb sslmode=require \
+                                wrapper_plugins=initial_connection,failover,iam iam_region=us-east-1";
+            - text: >-
+                Check the unit of each property in its table. Most durations are in
+                milliseconds, such as `failover_timeout_ms`, but token and secret lifetimes
+                are in seconds, such as `iam_expiration` and
+                `secrets_manager_expiration_time_sec`.
+
+        - title: "Or connect through sqlx"
+          blocks:
+            - text: >-
+                With `sqlx`, `AwsPgConnection` and `AwsMySqlConnection` stand in for
+                `PgConnection` and `MySqlConnection`. Put the wrapper properties in the
+                URL as query parameters and run queries through `sqlx` as usual:
+            - lang: rust
+              code: |
+                // PostgreSQL (aws-advanced-rust-wrapper-sqlx-postgres)
+                use aws_advanced_rust_wrapper_sqlx_postgres::{App, AwsPgConnection};
+
+                let app = App::new();
+                let mut conn = AwsPgConnection::connect(
+                    &app,
+                    "postgres://<username>:<password>@my-cluster.cluster-xyz.us-east-1.rds.amazonaws.com:5432/mydb\
+                     ?sslmode=verify-full&sslrootcert=/path/to/global-bundle.pem",
+                )
+                .await?;
+                let rows = sqlx::query("SELECT 1").fetch_all(&mut conn).await?;
+            - lang: rust
+              code: |
+                // MySQL (aws-advanced-rust-wrapper-sqlx-mysql)
+                use aws_advanced_rust_wrapper_sqlx_mysql::{App, AwsMySqlConnection};
+
+                let app = App::new();
+                let mut conn = AwsMySqlConnection::connect(
+                    &app,
+                    "mysql://<username>:<password>@my-cluster.cluster-xyz.us-east-1.rds.amazonaws.com:3306/mydb\
+                     ?ssl-mode=VERIFY_IDENTITY&ssl-ca=/path/to/global-bundle.pem",
+                )
+                .await?;
+            - text: >-
+                Both types implement `sqlx::Executor`. Errors come back as `sqlx::Error`;
+                [Enhanced Failover](enhanced-failover) shows how to recognize a failover
+                among them. Call `begin()` for a default transaction, or `begin_with` with
+                your own `BEGIN` statement to choose the isolation level or read-only mode,
+                and pass the guard as `&mut tx`:
+            - lang: rust
+              code: |
+                let mut tx = conn.begin().await?;
+                sqlx::query("INSERT INTO orders (id) VALUES (1)").execute(&mut tx).await?;
+                tx.commit().await?;
+            - text: |-
+                `is_in_transaction()` tells you whether a transaction is open. Savepoints work
+                through SQL (`SAVEPOINT s1`, `ROLLBACK TO SAVEPOINT s1`).
+
+                :::warning
+                `AwsPgConnection` and `AwsMySqlConnection` do not implement `sqlx::Connection`
+                or `sqlx::Acquire`, so `sqlx::migrate!().run(&mut conn)`, `#[sqlx::test]`, and
+                `sqlx::Pool` do not work with them. Run migrations over a plain `sqlx`
+                connection opened outside the wrapper, and use the pool crates for pooling.
+                :::
+
+                :::warning `.fetch()` does not stream
+                `.fetch()` reads the whole result into memory before it yields the first row,
+                so one large query can exhaust the process's memory. Page large scans with
+                `LIMIT` or a keyset condition.
+                :::
+
+        - title: "Transactions with tokio-postgres"
+          blocks:
+            - text: >-
+                `client.transaction()` starts a default transaction. To choose the isolation
+                level, read-only mode, or deferrable mode, use `build_transaction()`. `start()`
+                fails if a transaction is already open on the connection, for example after a
+                SQL `BEGIN`:
+            - lang: rust
+              code: |
+                use aws_advanced_rust_wrapper_tokio_postgres::IsolationLevel;
+
+                let mut tx = client
+                    .build_transaction()
+                    .isolation_level(IsolationLevel::RepeatableRead)
+                    .start()
+                    .await?;
+                tx.execute("UPDATE orders SET status = $1 WHERE id = $2", &[&"shipped", &42]).await?;
+                tx.commit().await?;
+            - text: |-
+                For driver calls the wrapper has no method for, such as `query_raw` or
+                `copy_in`, use `execute_with`. The closure gets the underlying
+                `tokio-postgres` client and returns a boxed future. Read every stream to the
+                end, and finish every sink, before the closure returns.
+
+                :::warning
+                Statements you run inside `execute_with` are invisible to the wrapper. A
+                `BEGIN`, `COMMIT`, `ROLLBACK`, or `SET` there is not tracked, its session
+                settings are not re-applied after a failover, and column encryption does not
+                apply to it.
+                :::
+
+        - title: "Pool connections"
+          blocks:
+            - text: >-
+                Each pool crate builds a `deadpool` pool whose connections run the full
+                wrapper plugin chain. Every pooled connection shares one `App`, passed in an
+                `Arc`:
+            - lang: toml
+              code: |
+                # Cargo.toml
+                [dependencies]
+                aws-advanced-rust-wrapper-tokio-postgres = "1.0.0"
+                aws-advanced-rust-wrapper-deadpool-tokio-postgres = "1.0.0"
+            - lang: rust
+              code: |
+                use std::sync::Arc;
+
+                use aws_advanced_rust_wrapper_deadpool_tokio_postgres::AwsPostgresPoolConfig;
+                use aws_advanced_rust_wrapper_tokio_postgres::{App, AwsGenericClient};
+
+                let app = Arc::new(App::new());
+                let pool = AwsPostgresPoolConfig::new(conn_str, tls, app)
+                    .max_size(16)
+                    .build()?;
+
+                let mut client = pool.get().await?;
+                let row = client.query_one("SELECT 1", &[]).await?;
+            - text: >-
+                For `sqlx`, use `AwsSqlxPgPoolConfig` from
+                `aws-advanced-rust-wrapper-deadpool-sqlx-postgres` or `AwsSqlxMySqlPoolConfig`
+                from `aws-advanced-rust-wrapper-deadpool-sqlx-mysql`. Both take the connection
+                URL and the `App`.
+
+        - title: "Next"
+          blocks:
+            - text: >-
+                To check a combination of plugins before shipping, see
+                [Plugin Compatibility](compatibility). [Enhanced Failover](enhanced-failover)
+                describes the errors your code receives during a failover and what to do
+                with each one.
+
 parameters:
   - concept: failoverMode
     summary: "Prioritizes which node role the wrapper connects to during failover."
@@ -317,25 +613,35 @@ parameters:
 errors:
   - concept: failoverFailed
     ruby: "FailoverFailedError"
+    rust: "FailoverError::Failed"
     connectionValid: "No"
     reusable: "No"
     action: "Failover could not find a new instance. Wait until the server is available, then reconnect."
     detail:
       ruby: "The original connection failed, and the wrapper could not reconnect to a new instance before the failover attempt ended. Wait until the server is available, then reconnect."
+      rust: "The original connection failed, and the wrapper could not reconnect to a new instance before `failover_timeout_ms` elapsed. The connection is dead (`is_connection_dead()` returns `true`). Drop it, wait until the server is available, and open a new connection."
   - concept: failoverSuccess
     ruby: "FailoverSuccessError"
+    rust: "FailoverError::Success"
     connectionValid: "Yes"
     reusable: "Yes"
-    action: "Failover succeeded outside a transaction. Reconfigure session state, then replay the last statement."
+    action:
+      ruby: "Failover succeeded outside a transaction. Reconfigure session state, then replay the last statement."
+      rust: "Failover succeeded outside a transaction. Re-apply untracked session settings, then replay the last statement."
     detail:
       ruby: "Failover succeeded outside a transaction. Session state from the original connection is lost. Reuse the connection, reconfigure its session state, and replay the statement that was interrupted."
+      rust: "Failover succeeded outside a transaction, and the connection now points at another instance. The statement that was interrupted did not complete. Keep the same connection, re-apply any session settings the wrapper does not track (see [Session state](./session-state)), and run the statement again (`is_operation_retriable()` returns `true`)."
   - concept: transactionResolutionUnknown
     ruby: "TransactionStateUnknownError"
+    rust: "FailoverError::TransactionStateUnknown"
     connectionValid: "Yes"
     reusable: "Yes"
-    action: "Failover happened inside a transaction. Reconfigure session state, restart the transaction, replay all its statements."
+    action:
+      ruby: "Failover happened inside a transaction. Reconfigure session state, restart the transaction, replay all its statements."
+      rust: "Failover happened inside a transaction. Re-apply untracked session settings, restart the transaction, replay all its statements."
     detail:
       ruby: "Failover happened inside a transaction. The wrapper cannot tell whether the transaction completed, so the outcome must be treated as unknown. Reuse and reconfigure the connection, restart the transaction, and replay all statements in it."
+      rust: "Failover happened inside a transaction. The wrapper cannot tell whether the transaction committed, so treat the outcome as unknown. The connection is valid: re-apply any session settings the wrapper does not track, start the transaction again, and replay every statement in it. With `aws-advanced-rust-wrapper-tokio-postgres`, calling `commit()` on a transaction whose state became unknown also returns this error."
 
 wrapperOnly:
   ruby:
@@ -410,6 +716,57 @@ enhanced:
           topology_monitoring_connect_timeout: 10
         )
       databaseProperty: dbname
+      # Rendered as the "How to enable" paragraph.
+      howToEnable: >-
+        When `wrapper_plugins` is not specified, the wrapper loads `failover,initial_connection`,
+        so the `failover` plugin is enabled by default. The `failover` plugin is the enhanced
+        implementation described on this page. To select it explicitly, include `failover` in
+        `wrapper_plugins`. Setting `wrapper_plugins` replaces the default list, so also list
+        `initial_connection` if you want to keep it.
+    rust:
+      pluginCode: failover
+      legacyCode: null
+      monitorName: ClusterTopologyMonitor
+      # The monitor is a Tokio task (tokio::spawn in cluster_topology_monitor_impl.rs),
+      # not an OS thread. The template defaults this to "its own thread".
+      monitorRunsIn: "its own background task"
+      legacyProviderName: Topology provider
+      clusterIdParam: cluster_id
+      availableSince: "1.0.0 (default plugin)"
+      compatibilityGuide: "./compatibility"
+      hostPatternParam: cluster_instance_host_pattern
+      monitoringPrefix: "topology_monitoring_"
+      # Failover outcomes are enum variants returned in a Result, not raised classes.
+      errorVerb: "returning"
+      errorTerm: "error variant"
+      errorHeader: "Error variant"
+      connectSnippet: |
+        use aws_advanced_rust_wrapper_tokio_postgres::{App, connect};
+
+        let app = App::new();
+        let mut client = connect(
+            &app,
+            "host=my-cluster.cluster-xyz.us-east-1.rds.amazonaws.com port=5432 \
+             user=<username> password=<password> dbname=mydb \
+             wrapper_plugins=initial_connection,failover failover_timeout_ms=300000",
+            tls,
+        )
+        .await?;
+      monitoringSnippet: |
+        // The prefix is stripped and the setting applies only to the topology monitor's
+        // own connections. connect_timeout (milliseconds) bounds how long the monitor waits
+        // to connect to an instance; it defaults to 5000 for monitoring connections.
+        let conn_str = "host=my-cluster.cluster-xyz.us-east-1.rds.amazonaws.com port=5432 \
+                        user=<username> password=<password> dbname=mydb \
+                        wrapper_plugins=initial_connection,failover \
+                        topology_monitoring_connect_timeout=3000";
+      databaseProperty: dbname
+      howToEnable: >-
+        When `wrapper_plugins` is not specified, the wrapper loads `initial_connection,failover`,
+        so the `failover` plugin is enabled by default. The `failover` plugin is the enhanced
+        implementation described on this page. To select it explicitly, include `failover` in
+        `wrapper_plugins`. Setting `wrapper_plugins` replaces the default list, so also list
+        `initial_connection` if you want to keep it.
 
   parameters:
     - concept: failoverMode
@@ -419,8 +776,13 @@ enhanced:
           name: failover_mode
           required: "No"
           defaultNote: "depends on URL"
+        rust:
+          name: failover_mode
+          required: "No"
+          defaultNote: "depends on URL"
       description:
         ruby: "Defines the target role during failover: `strict_writer`, `reader_or_writer`, or `strict_reader`. A read-only cluster endpoint defaults to `reader_or_writer`; other URLs default to `strict_writer`."
+        rust: "Defines the target role during failover: `strict_writer`, `reader_or_writer`, or `strict_reader`. A cluster reader endpoint defaults to `reader_or_writer`; every other URL defaults to `strict_writer`."
     - concept: clusterInstanceHostPattern
       type: string
       spellings:
@@ -428,31 +790,43 @@ enhanced:
           name: cluster_instance_host_pattern
           required: "Required for IP addresses and custom domains; otherwise No"
           defaultNote: "auto-derived for recognizable RDS endpoints"
+        rust:
+          name: cluster_instance_host_pattern
+          required: "Required for IP addresses and custom domains; otherwise No"
+          defaultNote: "derived from recognizable RDS endpoints"
       description:
         ruby: "Pattern used to build instance endpoints when the connection host is not a recognizable RDS endpoint. Use `?` as the instance identifier placeholder."
+        rust: "Pattern used to build instance endpoints when the connection host is not a recognizable RDS endpoint. Use `?` as the instance identifier placeholder. A pattern without `?`, or one that points at an RDS Proxy or a custom cluster endpoint, is rejected."
     - concept: clusterTopologyRefreshRate
       type: integer
       unitTrap: true
       spellings:
         ruby: { name: cluster_topology_refresh_rate_sec, type: float, required: "No", unit: s, default: "5.0" }
+        rust: { name: cluster_topology_refresh_rate_ms, required: "No", unit: ms, default: "30000" }
       description:
         ruby: "Regular interval at which the topology monitor refreshes the cluster when it is stable."
+        rust: "Regular interval at which the topology monitor refreshes the cluster when it is stable."
     - concept: failoverTimeout
       type: integer
       unitTrap: true
       spellings:
         ruby: { name: failover_timeout_sec, type: float, required: "No", unit: s, default: "300.0" }
+        rust: { name: failover_timeout_ms, required: "No", unit: ms, default: "300000" }
       description:
         ruby: "Maximum time allowed to reconnect to a new writer or reader after failover starts."
+        rust: "Maximum time allowed to reconnect to a new writer or reader after failover starts. When it runs out, the call returns `FailoverError::Failed`."
     - concept: clusterTopologyHighRefreshRate
       type: integer
       unitTrap: true
       spellings:
         ruby: { name: cluster_topology_high_refresh_rate_sec, type: float, required: "No", unit: s, default: "0.1" }
+        rust: { name: cluster_topology_high_refresh_rate_ms, required: "No", unit: ms, default: "100" }
       description:
         ruby: "Interval between topology updates during the high-rate period after a new writer is detected."
+        rust: "Interval between topology updates during the high-rate period after a new writer is detected."
     - concept: clusterTopologyMaxInstanceMonitors
       type: integer
+      availability: { ruby: true }
       spellings:
         ruby: { name: cluster_topology_max_instance_monitors, required: "No", default: "16" }
       description:
@@ -461,21 +835,69 @@ enhanced:
       type: string
       spellings:
         ruby: { name: failover_reader_host_selector_strategy, required: "No", default: "random" }
+        rust: { name: failover_reader_host_selector_strategy, required: "No", default: "random" }
       description:
         ruby: "Strategy used to select a reader node during reader failover."
+        rust: "Strategy used to select a reader node during reader failover: `random`, `round_robin`, `weighted_random`, or `highest_weight`. See [Host Selection Strategies](./host-selection-strategies)."
     - concept: clusterId
       type: string
       spellings:
         ruby: { name: cluster_id, required: "Required when one application uses multiple clusters; otherwise No", default: "1" }
+        rust: { name: cluster_id, required: "Required when one application uses multiple clusters; otherwise No", defaultNote: "derived from the endpoint" }
       description:
         ruby: "Unique identifier for a cluster. Connections with the same identifier share one topology monitor and cache; different clusters must use different identifiers."
+        rust: "Unique identifier for a cluster. Connections with the same identifier share one topology monitor and cache; different clusters must use different identifiers. When unset, the identifier is derived from the instance host pattern, which every cluster in the same account and region has in common, so set it whenever one application connects to more than one cluster. See [Cluster ID](./cluster-id)."
     - concept: enableConnectFailover
       type: boolean
-      availability: { ruby: true }
+      availability: { ruby: true, rust: true }
       spellings:
         ruby: { name: enable_connect_failover, required: "No", default: "false" }
+        rust: { name: enable_connect_failover, required: "No", default: "false" }
       description:
         ruby: "Enables cluster-aware failover when the initial connection fails because of a network exception. The initial connection may be redirected to another instance."
+        rust: "Enables cluster-aware failover when the initial connection fails because of a network error. The initial connection may be redirected to another instance."
+    - concept: monitoringConnectTimeout
+      type: integer
+      availability: { rust: true }
+      spellings:
+        rust: { name: connect_timeout, required: "No", unit: ms, defaultNote: "none (topology monitor: `5000`)" }
+      description:
+        rust: "Time limit for every connection the wrapper opens, including your application's connections and the reconnects during a failover. An attempt that runs out fails as a network error (SQLSTATE `08001`). Unset or `0` disables the limit. The topology monitor uses `5000` and the Blue/Green status monitor `10000` unless you set it. To set it for the topology monitor alone, write it as `topology_monitoring_connect_timeout`."
+    - concept: socketTimeout
+      type: integer
+      availability: { rust: true }
+      spellings:
+        rust: { name: socket_timeout, required: "No", unit: ms, defaultNote: "none (topology monitor: `5000`)" }
+      description:
+        rust: "Time limit for each call that waits on the database, measured over the whole call, including reading every row of the result. A call that runs out fails as a network error (SQLSTATE `08006`) and its connection is closed, so the failover plugin replaces it. Unset or `0` disables the limit. The topology monitor uses `5000` and the Blue/Green status monitor `10000` unless you set it. See [Detecting an unresponsive instance](#detecting-an-unresponsive-instance)."
+    - concept: skipFailoverOnInterruptedThread
+      type: boolean
+      availability: { rust: true }
+      spellings:
+        rust: { name: skip_failover_on_interrupted_thread, required: "No", default: "false" }
+      description:
+        rust: "When `true`, the plugin never starts a failover. Rust has no thread interruption, so this disables failover unconditionally."
+    - concept: globalClusterInstanceHostPatterns
+      type: string
+      availability: { rust: true }
+      spellings:
+        rust: { name: global_cluster_instance_host_patterns, required: "Yes for Aurora Global Databases; otherwise No", defaultNote: "none" }
+      description:
+        rust: "Comma-separated instance host patterns for an Aurora Global Database, one per region, each using `?` as the instance identifier placeholder. When the region cannot be read from a pattern's hostname, prefix it with the region, as `[us-east-1]?.my-domain.example.com` or `us-east-1:?.my-domain.example.com`. Read only with the `global_aurora_pg` and `global_aurora_mysql` dialects."
+    - concept: gdbAccessibleRegions
+      type: string
+      availability: { rust: true }
+      spellings:
+        rust: { name: gdb_accessible_regions, required: "No", defaultNote: "all regions" }
+      description:
+        rust: "Comma-separated list of AWS regions the application can reach, for an Aurora Global Database. When set, topology monitoring, host selection, and failover only use instances in these regions. It cannot be combined with custom-domain entries in `global_cluster_instance_host_patterns`."
+    - concept: skipInactiveWriterClusterEndpointCheck
+      type: boolean
+      availability: { rust: true }
+      spellings:
+        rust: { name: skip_inactive_writer_cluster_endpoint_check, required: "No", default: "false" }
+      description:
+        rust: "For Aurora Global Databases. When `true`, an initial connection to a cluster writer endpoint in a secondary region, which is inactive and does not point at the current writer, skips the check that the endpoint resolved to the writer."
 
   # Optional, per-wrapper. Rendered right after the "Do not dispose the connection"
   # caution, where third-party/ORM reconnection behavior is relevant. When a wrapper is
@@ -607,3 +1029,146 @@ enhanced:
         the child starts its own monitors on first use and leaves the parent's monitoring
         connections untouched, so the child discovers topology and fails over on its own.
         Failover works in forked workers with no extra configuration.
+    rust:
+      - |
+        ## Handling failover errors in code
+
+        With `aws-advanced-rust-wrapper-tokio-postgres`, every call returns `Result<_, Error>`, and a failover
+        outcome arrives as `Error::Failover(FailoverError)`. Both types are exported by
+        the crate:
+
+        ```rust
+        use aws_advanced_rust_wrapper_tokio_postgres::{AwsGenericClient, Error, FailoverError, connect};
+
+        match client.query("SELECT * FROM orders WHERE id = $1", &[&order_id]).await {
+            Ok(rows) => handle(rows),
+            Err(Error::Failover(FailoverError::Success { .. })) => {
+                // Same client, now connected to the new writer. Tracked session
+                // settings are already re-applied; re-apply any others, then run
+                // the statement again.
+            }
+            Err(Error::Failover(FailoverError::TransactionStateUnknown { .. })) => {
+                // Start the transaction again and replay every statement in it.
+            }
+            Err(Error::Failover(FailoverError::Failed { .. })) => {
+                // The connection is dead. Open a new one.
+                client = connect(&app, &conn_str, tls.clone()).await?;
+            }
+            Err(other) => return Err(other),
+        }
+        ```
+
+        With `aws-advanced-rust-wrapper-sqlx-postgres` and `aws-advanced-rust-wrapper-sqlx-mysql`, calls return `sqlx::Error`. Pass the
+        error to `as_failover_error`, which both crates export along with `FailoverError`, to
+        get the failover outcome back:
+
+        ```rust
+        use aws_advanced_rust_wrapper_sqlx_postgres::{AwsPgConnection, FailoverError, as_failover_error};
+
+        match sqlx::query("SELECT * FROM orders").fetch_all(&mut conn).await {
+            Ok(rows) => handle(rows),
+            Err(e) => match as_failover_error(&e) {
+                Some(FailoverError::Success { .. }) => { /* run the statement again */ }
+                Some(FailoverError::TransactionStateUnknown { .. }) => { /* restart the transaction */ }
+                Some(FailoverError::Failed { .. }) => {
+                    conn = AwsPgConnection::connect(&app, &url).await?;
+                }
+                None => return Err(e),
+            },
+        }
+        ```
+
+        `FailoverError` also has three helpers: `is_connection_valid()` is `true` for `Success`
+        and `TransactionStateUnknown`, `is_operation_retriable()` is `true` only for `Success`,
+        and `is_connection_dead()` is `true` only for `Failed`. Each variant carries the
+        original error as `cause`.
+      - |
+        ## What starts a failover
+
+        The plugin starts a failover when a call fails with a network error. It classifies
+        errors by SQLSTATE: on PostgreSQL that means class `08` and codes such as `57P01`; on
+        MySQL, class `08`. With `failover_mode=strict_writer` it also fails over when the server
+        reports that the connection is read-only (`25006` on PostgreSQL, error `1290` or `1836`
+        on MySQL), which happens when the instance you are connected to is no longer the writer.
+        Closing a connection never starts a failover.
+
+        If the call that failed was inside a transaction and the error was not a network
+        error, such as a read-only error in `strict_writer` mode, the plugin rolls the
+        transaction back on the old connection before it reconnects, waiting at most 5
+        seconds. After a network error it skips the rollback, because the server ends the
+        transaction when the session closes. Either way the call returns
+        `FailoverError::TransactionStateUnknown` instead of `Success`.
+
+        After a failover inside a transaction, the transaction guard has no transaction left
+        to commit. Start a new transaction and replay its statements. Dropping a transaction
+        guard without calling `commit()` or `rollback()` rolls the transaction back.
+      - |
+        ## Detecting an unresponsive instance
+
+        An instance that stops answering without closing the socket does not produce a
+        network error, so a call can wait until the operating system gives up. Set
+        `socket_timeout` to turn that wait into a failover:
+
+        ```rust
+        // main.rs
+        let conn_str = "host=my-cluster.cluster-xyz.us-east-1.rds.amazonaws.com port=5432 \
+                        user=<username> password=<password> dbname=mydb \
+                        wrapper_plugins=initial_connection,failover socket_timeout=10000";
+        ```
+
+        :::warning
+        The limit covers the whole call, not each network read. A query that legitimately
+        runs longer than `socket_timeout`, or that returns a large result, fails, and its
+        connection is closed. Set the value above your slowest expected query.
+        :::
+
+        `ping()` and `check_connection()` are not bounded by `socket_timeout`.
+
+        The plugin turns itself off when the connection host is an RDS Proxy endpoint, because
+        the proxy handles failover itself.
+
+        Right after a failover, a cluster writer endpoint can still resolve to an instance that
+        is no longer the writer. When a new connection through the writer endpoint lands on a
+        reader and the topology does not yet name an instance writer to redirect to, the
+        connection fails with an `Error::HostSelection` whose message ends "indicates stale
+        DNS after a failover. Retry the connection." Retry the connection after a short wait.
+      - |
+        ## Session state on failover
+
+        The wrapper re-applies the session settings it tracks to the new connection before
+        your call returns: the PostgreSQL `search_path`, the MySQL current database (`USE`),
+        the default transaction isolation level, and the default read-only mode. See
+        [Session state](./session-state) for the statements it recognizes.
+
+        Other session state does not move to the new connection, such as the time zone,
+        `statement_timeout`, `sql_mode`, temporary tables, advisory locks, and prepared
+        statements. After `FailoverError::Success` or `FailoverError::TransactionStateUnknown`,
+        re-apply those before you replay work.
+      - |
+        ## Aurora Global Databases and RDS Multi-AZ DB clusters
+
+        Failover also works with an RDS Multi-AZ DB cluster, with the same properties as an
+        Aurora cluster. See [RDS Multi-AZ DB Clusters](./multi-az-db-clusters) for the
+        database permissions the wrapper needs.
+
+        Failover also works across the regions of an Aurora Global Database. Give
+        `global_cluster_instance_host_patterns` one instance host pattern per region. The topology
+        monitor then tracks the instances of every region, and failover follows `failover_mode`
+        across all of them. To keep connections in the regions the application can reach, list
+        those regions in `gdb_accessible_regions`. See [Aurora Global Databases](./global-databases)
+        for the recommended writer and reader configurations.
+
+        For region-aware failover, with a home region and separate modes for when the writer is
+        in or out of it, use the [Global Database Failover Plugin](./using-plugins/gdb-failover)
+        (`gdb_failover`) instead of `failover`. It ignores `failover_mode`.
+
+        ```rust
+        let conn_str = "host=my-global-db.global-xyz.global.rds.amazonaws.com port=5432 \
+                        user=<username> password=<password> dbname=mydb \
+                        wrapper_plugins=initial_connection,failover \
+                        global_cluster_instance_host_patterns=?.xyz1.us-east-1.rds.amazonaws.com,?.xyz2.us-west-1.rds.amazonaws.com \
+                        gdb_accessible_regions=us-east-1,us-west-1";
+        ```
+
+        A failover in `strict_writer` mode reconnects to the writer in whichever region is
+        currently the primary.

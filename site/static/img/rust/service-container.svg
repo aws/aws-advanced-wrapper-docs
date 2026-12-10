@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 468" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="service-container-title service-container-desc" id="service-container-root">
+<title id="service-container-title">Service container</title>
+<desc id="service-container-desc">A plugin reaches per-connection services and the per-App shared services through its PipelineContext, and the monitor service runs background monitors that open their own database connection to query topology.</desc>
+<defs>
+      <style>#service-container-root { --color-paper: #f5f5f5;
+      --color-ink: #2d3142;
+      --color-muted: #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace; }
+      #service-container-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #service-container-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#service-container-root .diagram-container { overflow-x: visible; }
+}</style>
+<marker id="service-container-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="service-container-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+<marker id="service-container-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="336" y="24" width="592" height="268" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+<rect x="344" y="28" width="228" height="12" rx="2" fill="#f5f5f5"/>
+<text x="458" y="37" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">FULLSERVICECONTAINER, ONE PER CONNECTION</text>
+<rect x="352" y="56" width="560" height="100" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+<rect x="360" y="60" width="88" height="12" rx="2" fill="#f5f5f5"/>
+<text x="404" y="69" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">PER CONNECTION</text>
+<rect x="352" y="176" width="560" height="100" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.10"/>
+<rect x="360" y="180" width="136" height="12" rx="2" fill="#f5f5f5"/>
+<text x="428" y="189" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">SHARED PER APP, VIA ARC</text>
+<path d="M 208,156 H 304 Q 312,156 312,148 V 122 Q 312,114 320,114 H 368" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#service-container-arrow)"/>
+<path d="M 208,192 H 304 Q 312,192 312,200 V 226 Q 312,234 320,234 H 368" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#service-container-arrow)"/>
+<path d="M 816,260 V 340" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#service-container-arrow-accent)"/>
+<rect x="210" y="136" width="92" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="145" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PLUGIN_SERVICE</text>
+<rect x="214" y="200" width="84" height="12" rx="2" fill="#f5f5f5"/>
+<text x="256" y="209" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CORE_SERVICES</text>
+<rect x="720" y="294" width="92" height="12" rx="2" fill="#f5f5f5"/>
+<text x="766" y="303" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">OWN CONNECTION</text>
+<rect x="32" y="140" width="176" height="68" rx="6" fill="#f5f5f5"/>
+<rect x="32" y="140" width="176" height="68" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="120" y="162" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Plugin</text>
+<text x="120" y="178" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">services via</text>
+<text x="120" y="194" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PipelineContext</text>
+<rect x="368" y="88" width="160" height="52" rx="6" fill="#f5f5f5"/>
+<rect x="368" y="88" width="160" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="448" y="110" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Plugin service</text>
+<text x="448" y="126" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">host list provider</text>
+<rect x="552" y="88" width="160" height="52" rx="6" fill="#f5f5f5"/>
+<rect x="552" y="88" width="160" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="632" y="110" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Driver dialect</text>
+<text x="632" y="126" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">per driver crate</text>
+<rect x="736" y="88" width="160" height="52" rx="6" fill="#f5f5f5"/>
+<rect x="736" y="88" width="160" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="816" y="110" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Plugin chain</text>
+<text x="816" y="126" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">PluginChain</text>
+<rect x="368" y="208" width="160" height="52" rx="6" fill="#f5f5f5"/>
+<rect x="368" y="208" width="160" height="52" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+<text x="448" y="230" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Storage service</text>
+<text x="448" y="246" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">shared caches</text>
+<rect x="552" y="208" width="160" height="52" rx="6" fill="#f5f5f5"/>
+<rect x="552" y="208" width="160" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="632" y="230" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Event publisher</text>
+<text x="632" y="246" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">publish and subscribe</text>
+<rect x="736" y="208" width="160" height="52" rx="6" fill="#f5f5f5"/>
+<rect x="736" y="208" width="160" height="52" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+<text x="816" y="230" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Monitor service</text>
+<text x="816" y="246" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">background monitors</text>
+<rect x="736" y="340" width="160" height="52" rx="6" fill="#f5f5f5"/>
+<rect x="736" y="340" width="160" height="52" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+<text x="816" y="362" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Database</text>
+<text x="816" y="378" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Aurora or RDS</text>
+<line x1="32" y1="412" x2="928" y2="412" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10"/>
+<text x="32" y="428" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<rect x="32" y="436" width="14" height="10" rx="2" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+<text x="52" y="444" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Opens its own connection</text>
+<rect x="208" y="436" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="228" y="444" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Service</text>
+<rect x="296" y="436" width="14" height="10" rx="2" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+<text x="316" y="444" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Store or cache</text>
+<line x1="420" y1="441" x2="444" y2="441" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#service-container-arrow)"/>
+<text x="452" y="444" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Access through PipelineContext</text>
+<line x1="640" y1="441" x2="664" y2="441" stroke="#bf4520" stroke-width="1.4" marker-end="url(#service-container-arrow-accent)"/>
+<text x="672" y="444" fill="#4f5d75" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Topology query</text>
+</svg>

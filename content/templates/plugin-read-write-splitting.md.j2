@@ -1,0 +1,37 @@
+{# Apache-2.0. Read/write splitting plugin page — values from content/plugins.yaml. #}
+---
+title: {{ page_title }}
+---
+
+{{ plugin.intro }}
+
+:::info Available since
+Version {{ plugin.availableSince }}
+:::
+
+![Flowchart of how the Automatic Read/Write Splitting Plugin routes a statement: an open transaction or keep hint stays put, a reader or writer hint wins next, and otherwise read-only statements go to a reader and everything else to the writer.](/img/rust/read-write-splitting.svg#gh-light-mode-only)
+![Flowchart of how the Automatic Read/Write Splitting Plugin routes a statement: an open transaction or keep hint stays put, a reader or writer hint wins next, and otherwise read-only statements go to a reader and everything else to the writer.](/img/rust/read-write-splitting-dark.svg#gh-dark-mode-only)
+
+*The plugin never switches inside an open transaction, and a `/*@keep*/` hint also keeps the current instance. Otherwise a `/*@reader*/` or `/*@writer*/` hint decides, and without a hint a read-only statement goes to a reader chosen by the host selection strategy while everything else goes to the writer.*
+{% for block in prerequisites %}
+
+{{ block }}
+{% endfor %}
+
+## How to enable
+
+Add the plugin code `{{ plugin.code }}` to the `{{ wrapper.pluginListParam }}` parameter.
+
+```{{ wrapper.codeLang }}
+{{ plugin.enableSnippet }}
+```
+
+Verify plugin compatibility within your {{ wrapper.label }} configuration using the [compatibility guide]({{ wrapper.compatibilityGuide }}).
+
+## Configuration parameters
+
+{% include "partials/plugin-parameters.md.j2" %}
+{% for block in wrapper_only %}
+
+{{ block }}
+{% endfor %}

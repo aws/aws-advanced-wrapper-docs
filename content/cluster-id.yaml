@@ -61,3 +61,58 @@ wrappers:
         username: postgres
         password: password
         cluster_id: cluster-b
+    # Property prefix that routes a setting to the topology monitor's own connections.
+    monitoringPrefixPattern: "topology_monitoring_*"
+  rust:
+    paramName: "cluster_id"
+    paramType: "String"
+    description: "Unique identifier for a cluster. Connections with the same identifier share one topology monitor and cache; different clusters must use different identifiers."
+    monitoringPrefixPattern: "topology_monitoring_*"
+    # The monitor is a Tokio task, not an OS thread.
+    monitorUnit: "task"
+    # Rendered after "Topology cache and monitor sharing": sharing is scoped to an App.
+    scopeNote: |
+      :::note
+      Sharing happens inside one `App`. Connections opened through different `App` values
+      never share a topology monitor or cache, whatever their `cluster_id`. When
+      `cluster_id` is unset, it is derived from the instance host pattern, which every
+      cluster in the same AWS account and region has in common. Two such clusters used
+      through one `App` would then share a cache, so set `cluster_id` on both.
+      :::
+    singleClusterExample: |
+      let mut client = connect(
+          &app,
+          "host=my-cluster.cluster-xyz.us-east-1.rds.amazonaws.com user=postgres \
+           password=password dbname=mydb cluster_id=cluster-a",
+          tls,
+      )
+      .await?;
+    multiClusterExample: |
+      let app = App::new();
+
+      // Connection 1 to Cluster A
+      let conn1 = connect(
+          &app,
+          "host=cluster-a.cluster-xyz.us-east-1.rds.amazonaws.com user=postgres \
+           password=password dbname=mydb cluster_id=cluster-a",
+          tls.clone(),
+      )
+      .await?;
+
+      // Connection 2 to Cluster A (shares topology cache and monitor with conn1)
+      let conn2 = connect(
+          &app,
+          "host=cluster-a.cluster-xyz.us-east-1.rds.amazonaws.com user=postgres \
+           password=password dbname=mydb cluster_id=cluster-a",
+          tls.clone(),
+      )
+      .await?;
+
+      // Connection 3 to Cluster B (separate topology cache and monitor)
+      let conn3 = connect(
+          &app,
+          "host=cluster-b.cluster-abc.eu-west-1.rds.amazonaws.com user=postgres \
+           password=password dbname=mydb cluster_id=cluster-b",
+          tls.clone(),
+      )
+      .await?;

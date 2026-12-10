@@ -54,6 +54,15 @@ const config = {
         sidebarPath: require.resolve('./sidebars-ruby.js'),
       },
     ],
+    [
+      '@docusaurus/plugin-content-docs',
+      {
+        id: 'rust',
+        path: 'docs-rust',
+        routeBasePath: 'rust',
+        sidebarPath: require.resolve('./sidebars-rust.js'),
+      },
+    ],
   ],
 
   themeConfig:
@@ -74,7 +83,7 @@ const config = {
       prism: {
         theme: prismThemes.github,
         darkTheme: prismThemes.dracula,
-        additionalLanguages: ['ruby'],
+        additionalLanguages: ['ruby', 'rust', 'toml'],
       },
     }),
 };

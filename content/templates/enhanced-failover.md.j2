@@ -6,6 +6,12 @@ In an Amazon Aurora database (DB) cluster, [**failover**](https://docs.aws.amazo
 
 A connection returned by the wrapper is logical: the underlying physical connection is connected to one DB instance, but the application does not need to manage that instance directly. When the instance fails, Aurora starts its failover and the wrapper intercepts the resulting communication error. The wrapper discovers an available instance, reconnects the physical connection, and signals the application so it can reconfigure session state and replay work as needed.
 
+{% if wrapper_id == 'rust' %}
+![The failover plugin sits in the plugin chain between the connection and the default plugin, and replaces the physical connection to instance C with a candidate connection to instance A or B.](/img/rust/failover-overview.svg#gh-light-mode-only)
+![The failover plugin sits in the plugin chain between the connection and the default plugin, and replaces the physical connection to instance C with a candidate connection to instance A or B.](/img/rust/failover-overview-dark.svg#gh-dark-mode-only)
+
+*Your application holds a logical connection. The failover plugin intercepts communication errors on the physical connection to instance C, opens a candidate connection to instance A or B through the rest of the plugin chain, and swaps it in. Solid arrows are the current connection path; dashed arrows are candidate connections.*
+{% else %}
 ```mermaid
 flowchart TB
   App[User Application]
@@ -44,6 +50,7 @@ flowchart TB
 ```
 
 *The application holds a logical connection. The physical connection points at instance C, and the plugin replaces it with a candidate instance when C fails. Solid arrows are the current physical connection; dashed arrows are candidate connections.*
+{% endif %}
 
 :::info Available since
 {{ enhanced.wrappers[wrapper_id].availableSince }}
@@ -51,8 +58,14 @@ flowchart TB
 
 ## How the enhanced failover process works
 
-The host list provider delegates topology discovery to a cluster topology monitor that runs in its own thread, one per cluster, rather than repeating the work on each connection's failover path. Connections that encounter a communication error request a refresh and wait while the monitor detects and confirms the new writer. Once the topology is available, all waiting connections can resume and reconnect:
+The host list provider delegates topology discovery to a cluster topology monitor that runs in {{ enhanced.wrappers[wrapper_id].monitorRunsIn | default('its own thread') }}, one per cluster, rather than repeating the work on each connection's failover path. Connections that encounter a communication error request a refresh and wait while the monitor detects and confirms the new writer. Once the topology is available, all waiting connections can resume and reconnect:
 
+{% if wrapper_id == 'rust' %}
+![Two connections hit errors at different times and both wait while the topology monitor detects the new writer, then both are notified together and reconnect.](/img/rust/failover-wait-timeline.svg#gh-light-mode-only)
+![Two connections hit errors at different times and both wait while the topology monitor detects the new writer, then both are notified together and reconnect.](/img/rust/failover-wait-timeline-dark.svg#gh-dark-mode-only)
+
+*Each connection that hits a communication error requests a topology refresh and waits. The topology monitor detects the new writer, notifies every waiting connection at once, and keeps monitoring at a high rate for 30 seconds. Relative time, not to scale.*
+{% else %}
 ```mermaid
 %%{init: {'theme':'base','gantt':{'displayMode':'compact','barHeight':22,'barGap':26,'topPadding':55,'leftPadding':185},'themeVariables':{'sectionBkgColor':'#ffffff','altSectionBkgColor':'#fafafa','gridColor':'#dddddd','doneTaskBkgColor':'#f2f2f2','doneTaskBorderColor':'#9e9e9e','critBkgColor':'#e03131','critBorderColor':'#a61e1e','activeTaskBkgColor':'#f7cfd0','activeTaskBorderColor':'#c98d90','taskBkgColor':'#8cc68c','taskBorderColor':'#3f7f3f','taskTextColor':'#1b1b1b','taskTextDarkColor':'#1b1b1b','taskTextLightColor':'#1b1b1b','taskTextOutsideColor':'#1b1b1b'}}}%%
 gantt
@@ -83,6 +96,7 @@ gantt
 ```
 
 *Connections request a topology refresh and suspend. The topology monitor (`{{ enhanced.wrappers[wrapper_id].monitorName }}`) detects the new writer, notifies every waiting connection at once, and then keeps monitoring at the high rate. Relative time, not to scale.*
+{% endif %}
 
 The monitor normally refreshes topology at a slow rate. During writer discovery it can enter a high-rate period, which typically also continues for 30 seconds after a new writer is detected, so that readers have time to return to the topology. This reduces duplicate work, allows multiple connections to share the result, and scales better when several connections fail together.
 
@@ -90,6 +104,12 @@ The monitor normally prefers a writer connection because a writer provides a cur
 
 When the topology must be confirmed, the monitor probes cluster instances in parallel and asks each connection whether it is a writer. It stops the probes when a writer is found. Reader results can also contribute to a stable topology before the monitor reports the refreshed topology:
 
+{% if wrapper_id == 'rust' %}
+![One task per instance checks its own role; the reader's report that the writer changed wakes waiting connections early, and the new writer's own role check confirms it.](/img/rust/failover-writer-probe.svg#gh-light-mode-only)
+![One task per instance checks its own role; the reader's report that the writer changed wakes waiting connections early, and the new writer's own role check confirms it.](/img/rust/failover-writer-probe-dark.svg#gh-dark-mode-only)
+
+*The monitor task starts one task per instance, and each task checks its own role. A reader that sees the writer change publishes that topology at once, which wakes waiting connections. The writer is confirmed only when instance-1's own role check says yes, so the old writer's stale topology is not used. Relative time, not to scale.*
+{% else %}
 ```mermaid
 %%{init: {'theme':'base','gantt':{'displayMode':'compact','barHeight':22,'barGap':26,'topPadding':55,'leftPadding':185},'themeVariables':{'sectionBkgColor':'#ffffff','altSectionBkgColor':'#fafafa','gridColor':'#dddddd','doneTaskBkgColor':'#fdeccd','doneTaskBorderColor':'#dfae5a','critBkgColor':'#e03131','critBorderColor':'#a61e1e','activeTaskBkgColor':'#d4ead4','activeTaskBorderColor':'#7fae7f','taskBkgColor':'#e6dcf5','taskBorderColor':'#a58fd0','taskTextColor':'#1b1b1b','taskTextDarkColor':'#1b1b1b','taskTextLightColor':'#1b1b1b','taskTextOutsideColor':'#1b1b1b'}}}%%
 gantt
@@ -120,12 +140,13 @@ gantt
 ```
 
 *Each instance monitor connects and checks its own role, so the monitor never depends on a reader's topology view. Instance-1 answers yes and reports `instance-1 (W), instance-2 (R), instance-3 (R)`. Instance-2 answers no and reports that the writer changed. Instance-3, the old writer, still reports `instance-3 (W)` — the stale reading the direct role check avoids. Relative time, not to scale.*
+{% endif %}
 
 This direct role check avoids relying solely on a reader's potentially stale topology information. The monitor stops unnecessary instance probes after a writer is confirmed and continues topology updates at the high refresh rate while the cluster stabilizes.
 
 ## How to enable
 
-When `wrapper_plugins` is not specified, the wrapper loads `failover,initial_connection`, so the `failover` plugin is enabled by default. The `failover` plugin is the enhanced implementation described on this page. To select it explicitly, include `failover` in `wrapper_plugins`. Setting `wrapper_plugins` replaces the default list, so also list `initial_connection` if you want to keep it.
+{{ enhanced.wrappers[wrapper_id].howToEnable | trim }}
 
 ```{{ wrapper.codeLang }}
 {{ enhanced.wrappers[wrapper_id].connectSnippet }}
@@ -172,13 +193,14 @@ The topology monitor uses the prefixed driver and wrapper properties to build it
 
 ## Failover errors
 
-When failover occurs, the {{ wrapper.wrapperName }} signals the outcome by raising
-a specific **error class**.
+{% set ew = enhanced.wrappers[wrapper_id] %}
+When failover occurs, the {{ wrapper.wrapperName }} signals the outcome by {{ ew.errorVerb | default('raising') }}
+a specific **{{ ew.errorTerm | default('error class') }}**.
 
-| Error class | Connection valid? | Reusable? | What to do |
+| {{ ew.errorHeader | default('Error class') }} | Connection valid? | Reusable? | What to do |
 |---|:---:|:---:|---|
 {% for e in errors -%}
-| `{{ e[wrapper_id] }}` | {{ e.connectionValid }} | {{ e.reusable }} | {{ e.action }} |
+| `{{ e[wrapper_id] }}` | {{ e.connectionValid }} | {{ e.reusable }} | {% if e.action is mapping %}{{ e.action[wrapper_id] }}{% else %}{{ e.action }}{% endif %} |
 {% endfor %}
 {% for e in errors if e.detail and e.detail[wrapper_id] %}
 
@@ -188,7 +210,7 @@ a specific **error class**.
 {% endfor %}
 
 :::caution Do not dispose the connection on failover errors
-The wrapper establishes a new internal connection before raising the error, and reuses the
+The wrapper establishes a new internal connection before {{ ew.errorVerb | default('raising') }} the error, and reuses the
 same connection object rather than replacing it. If you close or discard the connection
 object when handling the error, you lose that ready-to-use connection. Check the error type
 first and reuse the connection when failover succeeded.

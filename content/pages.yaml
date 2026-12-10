@@ -1,7 +1,7 @@
 # Content model for the wrapper documentation site.
 #
-# The site is built on a multi-wrapper architecture but currently ships a single
-# wrapper (Ruby). Adding another wrapper later is a content change, not a code
+# The site is built on a multi-wrapper architecture and currently ships two
+# wrappers (Ruby and Rust). Adding another wrapper is a content change, not a code
 # change: register it in `wrappers:` below, add its values to the registries,
 # widen the relevant pages' `wrappers:` lists, and add a docs plugin instance in
 # site/docusaurus.config.js. Nothing here is hardcoded to a single wrapper.
@@ -46,6 +46,17 @@ wrappers:
       - "AWS Advanced Ruby Wrapper"
       - "Ruby Wrapper"
       - "Ruby wrapper"
+  rust:
+    label: "Rust"
+    fullLabel: "Rust"
+    # Optional: page path, relative to the wrapper's docs, that the landing
+    # page links to with an "API reference" button.
+    apiReference: "api-reference"
+    canonicalName: "AWS Advanced Rust Driver Wrapper"
+    forbiddenNames:
+      - "AWS Advanced Rust Wrapper"
+      - "Rust Wrapper"
+      - "Rust wrapper"
 
 # Short descriptions for the Overview page's "What's here" list. Keyed by
 # sidebar category name, or by page id for a top-level page. The list itself is
@@ -69,9 +80,19 @@ pages:
     path: overview
     title: Overview
     category: null
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: null
     template: overview
+    contextProfile: base
+
+  # Links to the generated API reference on docs.rs, one row per crate.
+  - id: api-reference
+    path: api-reference
+    title: API Reference
+    category: null
+    wrappers: [rust]
+    parent: overview
+    template: api-reference
     contextProfile: base
 
   # The interactive equivalent of a scenario tree: one page, answered by
@@ -89,7 +110,7 @@ pages:
     path: enhanced-failover
     title: Enhanced Failover Plugin
     category: Using Plugins
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: enhanced-failover
     contextProfile: enhanced-failover
@@ -103,7 +124,7 @@ pages:
     path: using-plugins/blue-green
     title: Blue/Green Deployment Plugin
     category: Using Plugins
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: plugin-blue-green
     contextProfile: plugins
@@ -121,7 +142,7 @@ pages:
     path: using-plugins/gdb-failover
     title: Global Database Failover Plugin
     category: Using Plugins
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: plugin-gdb-failover
     contextProfile: plugins
@@ -130,7 +151,7 @@ pages:
     path: using-plugins/iam-authentication
     title: IAM Authentication Plugin
     category: Using Plugins
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: plugin-iam-authentication
     contextProfile: plugins
@@ -139,7 +160,7 @@ pages:
     path: using-plugins/aws-secrets-manager
     title: AWS Secrets Manager Plugin
     category: Using Plugins
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: plugin-aws-secrets-manager
     contextProfile: plugins
@@ -148,7 +169,7 @@ pages:
     path: using-plugins/federated-auth
     title: Federated Authentication Plugin
     category: Using Plugins
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: plugin-saml-auth
     contextProfile: plugins
@@ -157,7 +178,7 @@ pages:
     path: using-plugins/okta-auth
     title: Okta Authentication Plugin
     category: Using Plugins
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: plugin-saml-auth
     contextProfile: plugins
@@ -166,7 +187,7 @@ pages:
     path: using-plugins/initial-connection-strategy
     title: Initial Connection Strategy Plugin
     category: Using Plugins
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: plugin-initial-connection-strategy
     contextProfile: plugins
@@ -175,9 +196,18 @@ pages:
     path: using-plugins/kms-encryption
     title: KMS Encryption Plugin
     category: Using Plugins
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: plugin-kms-encryption
+    contextProfile: plugins
+
+  - id: using-plugins-read-write-splitting
+    path: using-plugins/read-write-splitting
+    title: Automatic Read/Write Splitting Plugin
+    category: Using Plugins
+    wrappers: [rust]
+    parent: overview
+    template: plugin-read-write-splitting
     contextProfile: plugins
 
   # ---------------------------------------------------------------------------
@@ -187,7 +217,7 @@ pages:
     path: configuring-tls
     title: Configuring TLS/SSL
     category: Shared Configuration
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: configuring-tls
     contextProfile: base
@@ -196,7 +226,7 @@ pages:
     path: aws-credentials
     title: AWS Credentials
     category: Shared Configuration
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: aws-credentials
     contextProfile: base
@@ -205,7 +235,7 @@ pages:
     path: host-selection-strategies
     title: Host Selection Strategies
     category: Shared Configuration
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: host-selection-strategies
     contextProfile: base
@@ -214,7 +244,7 @@ pages:
     path: cluster-id
     title: Cluster ID
     category: Shared Configuration
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: cluster-id
     contextProfile: cluster-id
@@ -228,6 +258,35 @@ pages:
     template: telemetry
     contextProfile: telemetry
 
+  # Deployment-specific guides. The body is a per-wrapper partial
+  # (content/partials/<wrapper>/<template>.md.j2).
+  - id: global-databases
+    path: global-databases
+    title: Aurora Global Databases
+    category: Shared Configuration
+    wrappers: [rust]
+    parent: overview
+    template: global-databases
+    contextProfile: base
+
+  - id: session-state
+    path: session-state
+    title: Session State
+    category: Shared Configuration
+    wrappers: [rust]
+    parent: overview
+    template: session-state
+    contextProfile: base
+
+  - id: multi-az-db-clusters
+    path: multi-az-db-clusters
+    title: RDS Multi-AZ DB Clusters
+    category: Shared Configuration
+    wrappers: [rust]
+    parent: overview
+    template: multi-az-db-clusters
+    contextProfile: base
+
   # ---------------------------------------------------------------------------
   # Compatibility guide. Each wrapper renders only its own plugins.
   # ---------------------------------------------------------------------------
@@ -235,7 +294,7 @@ pages:
     path: compatibility
     title: Plugin Compatibility
     category: Compatibility
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: compatibility
     contextProfile: compatibility
@@ -244,7 +303,7 @@ pages:
     path: compatibility/database-types
     title: Database Type Compatibility
     category: Compatibility
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: compatibility
     template: compatibility-database-types
     contextProfile: compatibility
@@ -253,7 +312,7 @@ pages:
     path: compatibility/endpoints
     title: Database URL Type Compatibility
     category: Compatibility
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: compatibility
     template: compatibility-endpoints
     contextProfile: compatibility
@@ -262,7 +321,7 @@ pages:
     path: compatibility/cross-plugins
     title: Cross-Plugin Compatibility
     category: Compatibility
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: compatibility
     template: compatibility-cross-plugins
     contextProfile: compatibility
@@ -271,7 +330,7 @@ pages:
     path: development-guide/development-guide
     title: Development Guide
     category: Development Guide
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: development-guide
     contextProfile: devguide
@@ -280,7 +339,7 @@ pages:
     path: development-guide/architecture
     title: Architecture
     category: Development Guide
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: development-guide-guide
     template: architecture
     contextProfile: devguide
@@ -289,7 +348,7 @@ pages:
     path: development-guide/service-container
     title: Service Container
     category: Development Guide
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: development-guide-architecture
     template: service-container
     contextProfile: devguide
@@ -298,7 +357,7 @@ pages:
     path: development-guide/pipelines
     title: Pipelines
     category: Development Guide
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: development-guide-architecture
     template: pipelines
     contextProfile: devguide
@@ -307,7 +366,7 @@ pages:
     path: development-guide/loadable-plugins
     title: Loadable Plugins
     category: Development Guide
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: development-guide-architecture
     template: loadable-plugins
     contextProfile: devguide
@@ -316,7 +375,7 @@ pages:
     path: development-guide/integration-tests
     title: Integration Tests
     category: Development Guide
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: development-guide-architecture
     template: integration-tests
     contextProfile: devguide

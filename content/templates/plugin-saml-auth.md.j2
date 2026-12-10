@@ -1,3 +1,6 @@
+{# Apache-2.0. Shared page for the SAML federated authentication plugins. The
+   identity provider (AD FS, Okta) and every value come from the plugin's entry in
+   content/plugins.yaml. #}
 ---
 title: {{ page_title }}
 ---
@@ -19,6 +22,34 @@ This plugin applies that flow to database access. It signs in to your IdP with t
 
 {{ block }}
 {% endfor %}
+{% if plugin.idpName %}
+
+{% if wrapper_id == 'rust' %}
+![Sequence diagram in which the {{ page_title }} signs in to {{ plugin.idpName }} and calls AWS STS only when no valid cached token exists, connects to the database with an IAM token as the password, and retries once with a new token if a cached token is rejected.](/img/rust/{% if plugin.idpName == 'Okta' %}okta-auth-sequence{% else %}federated-auth-sequence{% endif %}.svg#gh-light-mode-only)
+![Sequence diagram in which the {{ page_title }} signs in to {{ plugin.idpName }} and calls AWS STS only when no valid cached token exists, connects to the database with an IAM token as the password, and retries once with a new token if a cached token is rejected.](/img/rust/{% if plugin.idpName == 'Okta' %}okta-auth-sequence{% else %}federated-auth-sequence{% endif %}-dark.svg#gh-dark-mode-only)
+
+*When no valid token is cached, the plugin signs in to your identity provider, exchanges the SAML assertion for temporary AWS credentials, and signs an IAM authentication token, which it caches until it expires. If the database rejects a cached token, the plugin gets a new token and retries the connection once.*
+{% else %}
+```mermaid
+sequenceDiagram
+  participant App as User Application
+  participant Plugin as {{ page_title }}
+  participant IdP as {{ plugin.idpName }}
+  participant STS as AWS STS
+  participant DB as RDS / Aurora
+
+  App->>Plugin: Open a connection
+  Plugin->>IdP: Sign in with the federated user
+  IdP-->>Plugin: SAML assertion
+  Plugin->>STS: AssumeRoleWithSAML
+  STS-->>Plugin: Temporary AWS credentials
+  Plugin->>Plugin: Generate and cache an IAM authentication token
+  Plugin->>DB: Connect as the database user, token as password
+```
+
+*The plugin trades the identity provider sign-in for temporary AWS credentials, and uses them to sign an IAM database authentication token. Later connections reuse the cached token until it expires.*
+{% endif %}
+{% endif %}
 
 ## How to enable
 
@@ -38,40 +69,12 @@ Verify plugin compatibility within your {{ wrapper.label }} configuration using 
 ## Configuration parameters
 
 {% include "partials/plugin-parameters.md.j2" %}
+{% if plugin.globalDatabases %}
 
 ## Using this plugin with Global Databases
 
-When connecting to an
-[Amazon Aurora Global Database](https://aws.amazon.com/rds/aurora/global-database/),
-the IAM role assumed through the SAML assertion requires the additional
-`rds:DescribeGlobalClusters` permission so the plugin can resolve the writer
-region before generating the IAM token.
-
-```json
-{
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Effect": "Allow",
-            "Action": [
-                "rds-db:connect",
-                "rds:DescribeGlobalClusters"
-            ],
-            "Resource": "*"
-        }
-    ]
-}
-```
-
-When you connect through an **Aurora Global Database endpoint**, also enable the
-[Initial Connection Strategy plugin](./initial-connection-strategy)
-(`initial_connection`). A global endpoint carries no region and points at
-whichever regional cluster is currently the primary, so it must be resolved to the
-writer instance before the IAM token is generated.
-
-For a global **writer** cluster, set `iam_region` explicitly when you can. Without
-it, the plugin must perform one extra sign-in to your identity provider up front to
-obtain the credentials needed to look up the writer region.
+{{ plugin.globalDatabases | trim }}
+{% endif %}
 {% for block in wrapper_only %}
 
 {{ block }}

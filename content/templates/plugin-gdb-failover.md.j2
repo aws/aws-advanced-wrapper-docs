@@ -8,6 +8,12 @@ title: {{ page_title }}
 Version {{ plugin.availableSince }}
 :::
 
+{% if wrapper_id == 'rust' %}
+![Flowchart of how the Global Database Failover Plugin picks active_home_failover_mode when the new writer is in the home region or its region cannot be read, inactive_home_failover_mode otherwise, and how the mode value picks the writer or a reader.](/img/rust/gdb-failover-modes.svg#gh-light-mode-only)
+![Flowchart of how the Global Database Failover Plugin picks active_home_failover_mode when the new writer is in the home region or its region cannot be read, inactive_home_failover_mode otherwise, and how the mode value picks the writer or a reader.](/img/rust/gdb-failover-modes-dark.svg#gh-dark-mode-only)
+
+*A Global Database has exactly one writer, in its current primary region. On failover the plugin checks whether the new writer is in your `failover_home_region`. If it is, or if its region cannot be read, `active_home_failover_mode` decides the target; otherwise `inactive_home_failover_mode` does.*
+{% else %}
 ```mermaid
 flowchart TB
   App[User Application] --> Plugin[Global Database Failover Plugin]
@@ -32,7 +38,7 @@ flowchart TB
   INIT -->|"primary is still the home region"| INHOME
   INIT -->|"primary has moved to another region"| OUTHOME
 
-  subgraph INHOME["in-home mode result"]
+  subgraph INHOME["{{ (plugin.modeTerms or {}).active | default('in-home') }} mode result"]
     direction LR
     subgraph IH2[Home region · primary]
       IH2W[(Writer)]
@@ -44,7 +50,7 @@ flowchart TB
     end
   end
 
-  subgraph OUTHOME["out-of-home mode result"]
+  subgraph OUTHOME["{{ (plugin.modeTerms or {}).inactive | default('out-of-home') }} mode result"]
     direction LR
     subgraph IH3[Home region · secondary]
       IH3R1[(Reader)]
@@ -57,7 +63,8 @@ flowchart TB
   end
 ```
 
-*There is only ever one writer — the cluster in the current primary region. The plugin compares the Global Database's current primary region with the configured home region. While the primary is still the home region, the **in-home** mode selects the failover target; once the primary moves to another region, the primary/writer relocates there and the **out-of-home** mode applies instead. Each mode chooses whether to reconnect to that writer or to a reader (in the home or another region), according to its configured value.*
+*There is only ever one writer — the cluster in the current primary region. The plugin compares the Global Database's current primary region with the configured home region. While the primary is still the home region, the **{{ (plugin.modeTerms or {}).active | default('in-home') }}** mode selects the failover target; once the primary moves to another region, the primary/writer relocates there and the **{{ (plugin.modeTerms or {}).inactive | default('out-of-home') }}** mode applies instead. Each mode chooses whether to reconnect to that writer or to a reader (in the home or another region), according to its configured value.*
+{% endif %}
 
 ## How to enable
 

@@ -8,6 +8,12 @@ title: {{ page_title }}
 Version {{ plugin.availableSince }}
 :::
 
+{% if wrapper_id == 'rust' %}
+![Flowchart of how the Initial Connection Strategy Plugin swaps the cluster endpoint for an instance of the requested role, falls back to DNS when there is no topology, and verifies the role, refreshing and retrying until its timeout.](/img/rust/initial-connection-strategy.svg#gh-light-mode-only)
+![Flowchart of how the Initial Connection Strategy Plugin swaps the cluster endpoint for an instance of the requested role, falls back to DNS when there is no topology, and verifies the role, refreshing and retrying until its timeout.](/img/rust/initial-connection-strategy-dark.svg#gh-dark-mode-only)
+
+*Instead of trusting the DNS-resolved cluster endpoint, the plugin connects to an instance of the requested role taken from the topology cache: the writer directly, or a reader chosen by the host selection strategy. When you enable role verification, it checks the role after connecting and refreshes and retries until `open_connection_retry_timeout_ms` runs out.*
+{% else %}
 ```mermaid
 flowchart TB
   App[User Application] --> Plugin[Initial Connection Strategy Plugin]
@@ -26,6 +32,7 @@ flowchart TB
 ```
 
 *Instead of relying on the DNS-resolved cluster endpoint — which can point at a stale node while DNS updates after failover — the plugin reads the topology and selects a host that matches the requested role, using the configured host selection strategy when several hosts match.*
+{% endif %}
 
 ## How to enable
 

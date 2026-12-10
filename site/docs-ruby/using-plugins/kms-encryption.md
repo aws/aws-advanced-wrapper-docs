@@ -528,7 +528,6 @@ To avoid these limitations, use a UTF-8 connection (`client_encoding: 'UTF8'`
 on PostgreSQL, `encoding: 'utf8mb4'` on MySQL, which are the defaults for
 most setups), give encrypted tables and columns ASCII names, and pass SQL as
 strings tagged with their real encoding rather than as binary.
-:::
 
 
 ## Resource lifecycle

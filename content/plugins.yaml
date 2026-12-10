@@ -1778,7 +1778,6 @@ plugins:
           on PostgreSQL, `encoding: 'utf8mb4'` on MySQL, which are the defaults for
           most setups), give encrypted tables and columns ASCII names, and pass SQL as
           strings tagged with their real encoding rather than as binary.
-          :::
         - |
           ## Resource lifecycle
 

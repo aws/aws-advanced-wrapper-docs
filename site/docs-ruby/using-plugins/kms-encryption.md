@@ -541,6 +541,12 @@ background refresh threads per connection.
 Shared resources are released only when the last connection that uses them is
 closed. Close connections explicitly (or let a connection pool manage them) to
 ensure background threads are stopped promptly.
+
+Connections that are discarded without an explicit `close` — for example,
+connections that ActiveRecord discards with `discard!` after a process fork
+(as Puma and Unicorn do before each worker) — also release their share of the
+shared resources. Background threads do not leak into child processes when the
+parent's connections are discarded in this way.
 :::
 
 

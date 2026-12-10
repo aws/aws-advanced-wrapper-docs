@@ -23,6 +23,7 @@ This is a lower-triangular matrix: **each plugin pair is shown only once.** To k
 | [`initial_connection`](../using-plugins/initial-connection-strategy) | ✅ | ✅ | ✅ | ✅ | 
 | [`bg`](../using-plugins/blue-green) | ❌ [^4] | ✅ | ❌ [^5] | ✅ | 
 | [`kms_encryption`](../using-plugins/kms-encryption) | ✅ | ✅ | ✅ | ✅ | 
+| [`connection_lifetime`](../using-plugins/connection-lifetime) | ✅ | ✅ | ✅ | ✅ | 
 
 **Columns: `secrets_manager`, `federated_auth`, `okta`, `initial_connection`**
 
@@ -34,13 +35,15 @@ This is a lower-triangular matrix: **each plugin pair is shown only once.** To k
 | [`initial_connection`](../using-plugins/initial-connection-strategy) | ✅ | ✅ | ✅ | — | 
 | [`bg`](../using-plugins/blue-green) | ✅ | ✅ | ✅ | ✅ | 
 | [`kms_encryption`](../using-plugins/kms-encryption) | ✅ | ✅ | ✅ | ✅ | 
+| [`connection_lifetime`](../using-plugins/connection-lifetime) | ✅ | ✅ | ✅ | ✅ | 
 
-**Columns: `bg`, `kms_encryption`**
+**Columns: `bg`, `kms_encryption`, `connection_lifetime`**
 
-| Plugin | `bg` | `kms_encryption` | 
-| --- | --- | --- | 
-| [`bg`](../using-plugins/blue-green) | — |  | 
-| [`kms_encryption`](../using-plugins/kms-encryption) | ✅ | — | 
+| Plugin | `bg` | `kms_encryption` | `connection_lifetime` | 
+| --- | --- | --- | --- | 
+| [`bg`](../using-plugins/blue-green) | — |  |  | 
+| [`kms_encryption`](../using-plugins/kms-encryption) | ✅ | — |  | 
+| [`connection_lifetime`](../using-plugins/connection-lifetime) | ✅ | ✅ | — | 
 
 ## Notes
 

@@ -60,6 +60,13 @@ valid RDS endpoint instead. IAM database authentication is limited to certain da
 engines; see the
 [IAM database authentication documentation](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html).
 
+:::warning Aurora DB cluster groups
+IAM database authentication is not available yet at the
+[Aurora DB cluster group routing endpoint](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/databaseclustergroups-connection-management.html),
+so connect directly to a member cluster to use this plugin.
+See [IAM and API permissions](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/databaseclustergroups-iam.html).
+:::
+
 
 ## How to enable
 

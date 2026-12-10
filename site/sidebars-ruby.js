@@ -19,7 +19,8 @@ const sidebars = {
         "using-plugins/federated-auth",
         "using-plugins/okta-auth",
         "using-plugins/initial-connection-strategy",
-        "using-plugins/kms-encryption"
+        "using-plugins/kms-encryption",
+        "using-plugins/connection-lifetime"
       ],
     },
     {

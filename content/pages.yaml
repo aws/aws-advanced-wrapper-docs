@@ -214,7 +214,7 @@ pages:
     path: using-plugins/connection-lifetime
     title: Connection Lifetime Plugin
     category: Using Plugins
-    wrappers: [ruby]
+    wrappers: [ruby, rust]
     parent: overview
     template: plugin-kms-encryption
     contextProfile: plugins

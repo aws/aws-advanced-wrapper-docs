@@ -23,6 +23,7 @@ This is a lower-triangular matrix: **each plugin pair is shown only once.** To k
 | [`bg`](../using-plugins/blue-green) | ✅ | ❌ [^3] | ✅ | ✅ | 
 | [`auto_read_write_splitting`](../using-plugins/read-write-splitting) | ✅ | ✅ | ✅ | ✅ | 
 | [`kms_encryption`](../using-plugins/kms-encryption) | ✅ | ✅ | ✅ | ✅ | 
+| [`connection_lifetime`](../using-plugins/connection-lifetime) | ✅ | ✅ | ✅ | ✅ | 
 
 **Columns: `federated_auth`, `okta`, `initial_connection`, `bg`**
 
@@ -34,13 +35,15 @@ This is a lower-triangular matrix: **each plugin pair is shown only once.** To k
 | [`bg`](../using-plugins/blue-green) | ✅ | ✅ | ✅ | — | 
 | [`auto_read_write_splitting`](../using-plugins/read-write-splitting) | ✅ | ✅ | ✅ | ✅ | 
 | [`kms_encryption`](../using-plugins/kms-encryption) | ✅ | ✅ | ✅ | ✅ | 
+| [`connection_lifetime`](../using-plugins/connection-lifetime) | ✅ | ✅ | ✅ | ✅ | 
 
-**Columns: `auto_read_write_splitting`, `kms_encryption`**
+**Columns: `auto_read_write_splitting`, `kms_encryption`, `connection_lifetime`**
 
-| Plugin | `auto_read_write_splitting` | `kms_encryption` | 
-| --- | --- | --- | 
-| [`auto_read_write_splitting`](../using-plugins/read-write-splitting) | — |  | 
-| [`kms_encryption`](../using-plugins/kms-encryption) | ✅ | — | 
+| Plugin | `auto_read_write_splitting` | `kms_encryption` | `connection_lifetime` | 
+| --- | --- | --- | --- | 
+| [`auto_read_write_splitting`](../using-plugins/read-write-splitting) | — |  |  | 
+| [`kms_encryption`](../using-plugins/kms-encryption) | ✅ | — |  | 
+| [`connection_lifetime`](../using-plugins/connection-lifetime) | ✅ | ✅ | — | 
 
 ## Notes
 

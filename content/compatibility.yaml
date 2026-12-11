@@ -64,7 +64,7 @@ universal:
       ruby: "Transparent column-level encryption using AWS KMS. Not supported with the `trilogy` driver (it has no prepared statements); use `mysql2` or `pg`."
       rust: "Transparent column-level encryption using AWS KMS. Known limitation in version 1.0.0: PostgreSQL through `aws-advanced-rust-wrapper-tokio-postgres` only."
   - key: connectionLifetime
-    codes: { ruby: connection_lifetime }
+    codes: { ruby: connection_lifetime, rust: connection_lifetime }
     page: using-plugins/connection-lifetime
     description: "Replaces or closes a connection once it has been open for its configured maximum lifetime, checked before the next call that reaches the database."
 
@@ -189,6 +189,29 @@ endpointSections:
         variables:
           sql_mode: STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO
       ```
+  rust:
+    - |
+      ## Aurora data groups and DB cluster groups
+
+      [Aurora data groups](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-data-groups.html) and [database cluster groups for Aurora](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/databaseclustergroups.html) are in preview.
+      Their endpoints do not lead to a fixed set of database instances, so the `failover`, `gdb_failover`, `initial_connection`, `auto_read_write_splitting` and `bg` plugins are not compatible with either endpoint.
+      The default plugins are `initial_connection,failover`, so set `wrapper_plugins` explicitly when you connect to either endpoint, either empty to load no plugins or to an authentication plugin:
+
+      ```rust
+      // main.rs
+      let conn_str = "host=<cluster-group-name>.rw-<XYZ>.db-cluster-group.<region>.rds.amazonaws.com \
+                      port=5432 user=<username> password=<password> dbname=<database> sslmode=require \
+                      wrapper_plugins=";
+      let mut client = connect(&app, conn_str, tls).await?;
+      ```
+
+      IAM database authentication is not available yet at the routing endpoint, so the `iam`, `federated_auth` and `okta` plugins work only at a data group endpoint.
+      At a data group endpoint the wrapper parses the region from the host.
+      To use IAM database authentication with a DB cluster group, connect directly to a member cluster.
+      See [IAM Authentication Plugin](../using-plugins/iam-authentication).
+
+      The routing layer closes every connection 12 hours after it opens, and closes a connection after 30 minutes without traffic.
+      To retire connections before those limits, see the [Connection Lifetime Plugin](../using-plugins/connection-lifetime#aurora-db-cluster-group-routing-endpoints).
 
 # Endpoint reference list shown on the URL-type page.
 endpointReference:

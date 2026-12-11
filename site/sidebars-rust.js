@@ -19,7 +19,8 @@ const sidebars = {
         "using-plugins/okta-auth",
         "using-plugins/initial-connection-strategy",
         "using-plugins/kms-encryption",
-        "using-plugins/read-write-splitting"
+        "using-plugins/read-write-splitting",
+        "using-plugins/connection-lifetime"
       ],
     },
     {

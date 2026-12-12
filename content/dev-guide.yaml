@@ -397,7 +397,7 @@ wrappers:
     globalHostListProvider: "GlobalAuroraHostListProvider"
     topologyMonitor: "ClusterTopologyMonitor"
     dialectsLink: "./service-container"
-    staticDialectCodes: ["pg", "mysql", "rds_pg", "rds_mysql"]
+    staticDialectCodes: ["pg", "mysql", "rds_pg", "rds_mysql", "aurora_db_cluster_group_pg", "aurora_db_cluster_group_mysql"]
     dialectHostListProviders:
       - label: "Aurora clusters"
         codes: ["aurora_pg", "aurora_mysql"]

@@ -3614,6 +3614,11 @@ plugins:
         unchanged unless `initial_connection_substitute_host` is set to `any` or `reader`.
         It does not apply where there is no cluster endpoint to resolve (for example
         behind an RDS Proxy), and should be left out there.
+
+        As of 1.2.0, an explicit `initial_connection_substitute_host` or
+        `initial_connection_verify_role` also applies when connecting through a custom domain
+        (CNAME) or IP address. When substituting on a custom domain or IP, set
+        `cluster_instance_host_pattern` so the plugin can build instance endpoints.
       rust: |
         The Initial Connection Strategy Plugin controls how the initial connection to a
         cluster is established and verified, and it obtains a connection more reliably
@@ -3661,7 +3666,7 @@ plugins:
       - concept: substitutionRole
         type: string
         description:
-          ruby: "Whether the initial connection URL should be replaced with an instance URL from the topology when available, and the role of the instance to select. For writer or global writer endpoints, valid values are `writer` and `none`; for reader endpoints, `reader` and `none`; for custom cluster endpoints with the custom endpoint plugin enabled, `any`, `reader`, or `none`. `none` disables substitution. When unset, the default is derived from the endpoint type: a writer or global writer cluster endpoint substitutes a `writer`, a reader cluster endpoint substitutes a `reader`, and any other endpoint (instance, custom, or non-RDS) performs no substitution."
+          ruby: "Whether the initial connection URL should be replaced with an instance URL from the topology when available, and the role of the instance to select. For writer or global writer endpoints, valid values are `writer` and `none`; for reader endpoints, `reader` and `none`; for custom cluster endpoints with the custom endpoint plugin enabled, `any`, `reader`, or `none`. `none` disables substitution. When unset, the default is derived from the endpoint type: a writer or global writer cluster endpoint substitutes a `writer`, a reader cluster endpoint substitutes a `reader`, and any other endpoint (instance, custom, or non-RDS) performs no substitution. When explicitly set to `writer` or `reader` on a custom domain (CNAME) or IP address, the plugin substitutes an instance endpoint from the topology; `cluster_instance_host_pattern` must be set. `any` is not valid for custom domains and IPs. If the topology is not yet known, the plugin connects through the original host and verifies the role after connecting; `initial_connection_wait_for_topology_sec` applies here too. A setting that contradicts the effective `initial_connection_verify_role` (for example, `writer` substitution with `reader` verification) raises an error immediately."
           rust: "Whether the initial connection URL should be replaced with an instance URL from the topology when one is available, and the role of the instance to select: `writer`, `reader`, `any`, or `none`. `reader` is not valid for a writer or global writer endpoint, and `any` is valid only for a custom cluster endpoint. `none` disables substitution. When unset, a global writer endpoint substitutes the `writer`, and a cluster reader endpoint substitutes a `reader`. A cluster writer endpoint substitutes the `writer` once the topology names a writer instance in the same region; before that, for example on the first connection an `App` opens, it keeps the endpoint and verifies that it reached the writer. A secondary region's writer endpoint follows `inactive_cluster_writer_endpoint_substitution_role`. Any other endpoint performs no substitution. Values are not case-sensitive."
         spellings:
           ruby: { name: initial_connection_substitute_host, required: "No", defaultNote: "depends on endpoint type", example: "reader" }
@@ -3669,7 +3674,7 @@ plugins:
       - concept: verifyRole
         type: string
         description:
-          ruby: "Whether an opened connection should be verified to be a writer or reader after connecting, or if no role verification should be performed. `none` disables verification. When unset, the default is derived from the endpoint type: a writer or global writer cluster endpoint verifies `writer`, a reader cluster endpoint verifies `reader`, and any other endpoint performs no verification."
+          ruby: "Whether an opened connection should be verified to be a writer or reader after connecting, or if no role verification should be performed. `none` disables verification. When unset, the default is derived from the endpoint type: a writer or global writer cluster endpoint verifies `writer`, a reader cluster endpoint verifies `reader`, and any other endpoint performs no verification. When explicitly set on a custom domain (CNAME) or IP address, verification is now enforced; if the connection reached the wrong role, the plugin retries until `initial_connection_retry_timeout_sec` runs out. The plugin also retries on `WriterRedirectFailedError` for writer cluster endpoints, so a connection no longer fails immediately if the writer cannot be found in the topology at first connection time."
           rust: "Whether an opened connection should be verified to be a `writer` or a `reader`, or not verified at all (`none`). `reader` is not valid for a writer or global writer endpoint. When unset, a cluster writer endpoint or global writer endpoint verifies `writer`, a cluster reader endpoint verifies `reader`, and any other endpoint performs no verification. Values are not case-sensitive."
         spellings:
           ruby: { name: initial_connection_verify_role, required: "No", defaultNote: "depends on endpoint type", example: "reader" }
@@ -3695,7 +3700,7 @@ plugins:
       - concept: waitForTopology
         type: long
         description:
-          ruby: "Maximum allowed time to wait for the cluster topology to be fetched before opening a new connection. When greater than `0` and topology is not yet available, the plugin blocks until topology is discovered (or the timeout is reached) rather than falling back to the cluster endpoint. This helps host selection strategies distribute concurrent and pool-prefill connections across instances. A value of `0` means the plugin will not wait for topology information if it is not yet available and may occasionally use the cluster endpoint in these scenarios."
+          ruby: "Maximum allowed time to wait for the cluster topology to be fetched before opening a new connection. When greater than `0` and topology is not yet available, the plugin blocks until topology is discovered (or the timeout is reached) rather than falling back to the cluster endpoint. This helps host selection strategies distribute concurrent and pool-prefill connections across instances. A value of `0` means the plugin will not wait for topology information if it is not yet available and may occasionally use the cluster endpoint in these scenarios. Also applies when `initial_connection_substitute_host` is explicitly set for a custom domain or IP address."
           rust: "Maximum allowed time to wait for the cluster topology to be fetched before opening a new connection, when the endpoint is being substituted. The wait counts against `open_connection_retry_timeout_ms`. A value of `0` means the plugin does not wait when topology is not yet available, and may occasionally connect through the cluster endpoint in that case. It does not make a cluster writer endpoint substitute on the first connection an `App` opens, because that decision is made before the wait."
         spellings:
           ruby: { name: initial_connection_wait_for_topology_sec, type: float, required: "No", default: "0.0", unit: s, example: "30.0" }
@@ -3719,9 +3724,32 @@ plugins:
       - concept: accessibleRegions
         type: string
         availability: { ruby: true }
-        description: "Comma-separated list of AWS regions the application can reach. Applicable to Aurora Global Databases, the only deployment whose instances span multiple regions. When set, candidate hosts in regions not listed are excluded before host selection."
+        description: "Comma-separated list of AWS regions the application can reach. Applicable to Aurora Global Databases, the only deployment whose instances span multiple regions. When set, candidate hosts in regions not listed are excluded before host selection. Also applies when substituting a custom domain or IP with `initial_connection_substitute_host: reader`: hosts from instance host patterns that carry no region in their hostname are filtered out when `accessible_regions` is set, and the plugin falls back to the original host in that case."
         spellings:
           ruby: { name: accessible_regions,   required: "No", defaultNote: "all regions", example: "us-east-1,us-west-1" }
+    wrapperOnly:
+      ruby:
+        - |
+          :::note Changed in 1.2.0
+          An explicit `initial_connection_substitute_host` or `initial_connection_verify_role`
+          now also applies when connecting through a custom domain (CNAME) or IP address.
+          Previously these settings were silently ignored for such hosts.
+
+          - **Substitution on a custom domain or IP** (`initial_connection_substitute_host: writer`
+            or `reader`): the plugin connects to an instance endpoint from the topology rather
+            than the custom host, bypassing DNS entirely. `cluster_instance_host_pattern` must be
+            set. `any` is not valid for custom domains and IPs. When topology is not yet available
+            at connection time, the plugin connects through the original host and verifies the role
+            afterwards; `initial_connection_wait_for_topology_sec` applies here too.
+          - **Role verification on a custom domain or IP** (`initial_connection_verify_role: writer`
+            or `reader`): if the opened connection is to the wrong role, the plugin now retries
+            until `initial_connection_retry_timeout_sec` runs out. Previously the setting was
+            ignored, and the connection was returned regardless of its role.
+          - **Writer cluster endpoint retry**: the plugin now also retries on
+            `WriterRedirectFailedError` for writer cluster endpoints, so an initial connection to
+            the writer cluster endpoint no longer fails immediately when the writer cannot be found
+            in the topology at the moment of the first connection.
+          :::
 
   # =========================================================================
   # Blue/Green Deployment Plugin

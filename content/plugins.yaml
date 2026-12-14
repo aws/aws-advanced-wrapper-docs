@@ -3356,7 +3356,7 @@ plugins:
       - concept: inHomeMode
         type: string
         description:
-          ruby: "Failover mode used while the Global Database primary region **is** the home region. Values include `strict_writer`, `home_reader_or_writer`, `strict_home_reader`, `strict_out_of_home_reader`, `strict_any_reader`, `out_of_home_reader_or_writer`, and `any_reader_or_writer`. When unset, the mode is derived from the initial connection endpoint: a writer or global writer cluster endpoint defaults to `strict_writer`, and any other endpoint defaults to `home_reader_or_writer`. This plugin does not read `failover_mode`; use this parameter and `out_of_home_failover_mode` instead."
+          ruby: "Failover mode used while the Global Database primary region **is** the home region. Values include `strict_writer`, `home_reader_or_writer`, `strict_home_reader`, `strict_out_of_home_reader`, `strict_any_reader`, `out_of_home_reader_or_writer`, and `any_reader_or_writer`. When unset, the mode is derived from the initial connection endpoint: a writer or global writer cluster endpoint defaults to `strict_writer`, and any other endpoint defaults to `home_reader_or_writer`. This plugin does not read `failover_mode`; use this parameter and `out_of_home_failover_mode` instead. When this mode is `strict_writer` and the initial connection goes through the global writer endpoint (`.global-`), the plugin verifies the writer role at connect time and redirects to the writer if a reader is reached; see [Changed in 1.2.0](#changed-in-120)."
           rust: "Failover mode used when the newly elected writer **is** in the home region: `strict_writer`, `strict_home_reader`, `strict_out_of_home_reader`, `strict_any_reader`, `home_reader_or_writer`, `out_of_home_reader_or_writer`, or `any_reader_or_writer`. When unset, a writer or global writer cluster endpoint defaults to `strict_writer`, and any other endpoint defaults to `home_reader_or_writer`. This plugin does not read `failover_mode`, and rejects the single-region value `strict_reader`; use this parameter and `inactive_home_failover_mode` instead."
         spellings:
           ruby: { name: in_home_failover_mode,  required: "No", defaultNote: "depends on URL", example: "strict_writer" }
@@ -3542,6 +3542,18 @@ plugins:
 
   # =========================================================================
     wrapperOnly:
+      ruby:
+        - |
+          :::note Changed in 1.2.0
+          The plugin now verifies the writer role on new connections through the global writer
+          endpoint (`.global-`). If the connection lands on a reader — which can happen while
+          DNS is updating after a failover — the plugin redirects to the writer instance using
+          the topology from `global_cluster_instance_host_patterns`. If redirection fails (for
+          example because topology is not yet available), the plugin raises
+          `WriterRedirectFailedError`. The [Initial Connection Strategy Plugin](initial-connection-strategy)
+          (`initial_connection`), which is in the default plugin list, retries on
+          `WriterRedirectFailedError` automatically, up to `initial_connection_retry_timeout_sec`.
+          :::
       rust:
         - |
           ## How the failover mode is chosen

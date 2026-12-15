@@ -431,12 +431,14 @@ thread is respawned on the next monitoring cycle.
 :::info Available since 1.2.0
 :::
 
-`WriterRedirectFailedError` is raised when a connection that must be to the writer —
-because `failover_mode: strict_writer` is set explicitly — opened to a reader and the
-wrapper could not redirect it to the writer. This can happen when:
+`WriterRedirectFailedError` is raised when a new connection that must be to the writer
+opened to a reader and the wrapper could not redirect it to the writer instance. This can
+happen when:
 
-- Connecting through a writer cluster endpoint that resolves to a reader while DNS is
-  updating after a failover, and the topology does not yet name a writer to redirect to.
+- Connecting through a writer cluster endpoint or a Global Database writer endpoint
+  (`.global-`) that resolves to a reader while DNS is updating after a failover, and the
+  topology does not yet name a writer to redirect to. These endpoints are always checked,
+  whatever `failover_mode` is set to.
 - Connecting through a custom domain (CNAME) or IP address that reaches a reader with
   `failover_mode: strict_writer` set explicitly.
 
@@ -455,6 +457,7 @@ is not a failover outcome. The connection is not valid. To resolve:
   to `wrapper_plugins` (the default plugin list already includes it) to get this retry
   behavior.
 
-When `failover_mode` is unset (the default is derived from the endpoint), or is set to
-`reader_or_writer` or `strict_reader`, this check does not apply and
-`WriterRedirectFailedError` is never raised.
+For a custom domain or IP address, the check applies only when `failover_mode: strict_writer`
+is set explicitly. When `failover_mode` is unset, or set to `reader_or_writer` or
+`strict_reader`, those connections are not checked and do not raise
+`WriterRedirectFailedError`.

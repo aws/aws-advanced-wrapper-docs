@@ -162,7 +162,7 @@ In addition to parameters for the underlying database driver, configure the foll
 | `failover_reader_host_selector_strategy` | String | No | `random` | Strategy used to select a reader node during reader failover. |
 | `cluster_id` | String | Required when one application uses multiple clusters; otherwise No | `1` | Unique identifier for a cluster. Connections with the same identifier share one topology monitor and cache; different clusters must use different identifiers. |
 | `enable_connect_failover` | Boolean | No | `false` | Enables cluster-aware failover when the initial connection fails because of a network exception. The initial connection may be redirected to another instance. |
-| `pg_query_timeout_sec` | Float | No | `0.0` | Client-side timeout in seconds for the wrapper's own PostgreSQL queries: topology, host role checks, dialect detection, Blue/Green status, the failover `ROLLBACK`, and the KMS Encryption Plugin's key store. Never applies to application queries. On expiry, the query fails with a `PG::ConnectionBad` (a network error; `ActiveRecord::ConnectionFailed` under the wrapped adapter). `0` disables the timeout. The topology and Blue/Green monitors each default to `5` seconds when this property is unset, and can be overridden individually with `topology_monitoring_pg_query_timeout_sec` and `bg_monitoring_pg_query_timeout_sec`; setting those to `0` disables the timeout for that monitor. MySQL connections are not affected. *(sec)* |
+| `pg_query_timeout_sec` | Float | No | `0.0` | Client-side timeout in seconds for the wrapper's own PostgreSQL queries: topology, host role checks, dialect detection, Blue/Green status, the failover `ROLLBACK`, and the KMS Encryption Plugin's key store. Never applies to application queries. On expiry, the query fails with a `PG::ConnectionBad` (a network error; `ActiveRecord::ConnectionFailed` under the wrapped adapter). Must be between `0` and `900`; `0` disables the timeout. The topology and Blue/Green monitors each default to `5` seconds when this property is unset, and can be overridden individually with `topology_monitoring_pg_query_timeout_sec` and `bg_monitoring_pg_query_timeout_sec`; setting those to `0` disables the timeout for that monitor. MySQL connections are not affected. *(sec)* |
 
 ### Host pattern
 
@@ -266,8 +266,10 @@ includes:
 
 Your code then sees `FailoverSuccessError` (or `TransactionStateUnknownError` inside a
 transaction) instead of the driver's timeout or connection error. Through ActiveRecord
-these errors are re-raised unchanged (see [ActiveRecord integration](#activerecord-integration)),
-and ActiveRecord does not retry them for you. To avoid a failover that is caused by a
+these errors are re-raised unchanged (see [ActiveRecord integration](#activerecord-integration)).
+As of 1.2.0, ActiveRecord re-runs a query after a `FailoverSuccessError` only when it
+marked that query safe to repeat and no transaction work was lost; writes, raw SQL, and
+anything after a `TransactionStateUnknownError` still raise to your code. To avoid a failover that is caused by a
 slow query or an idle connection rather than by the database:
 
 - Set `read_timeout` higher than your slowest expected query.
@@ -301,14 +303,16 @@ outcome differs by error:
 
   :::note Changed in 1.2.0
   When a successful failover happens during ActiveRecord's connection check (`active?`),
-  `FailoverSuccessError` is **not** raised. The adapter reconnects silently, `active?`
-  returns `false`, and ActiveRecord opens a fresh connection on the next checkout as it
-  does for any dead connection. `TransactionStateUnknownError` is still raised when an
-  ActiveRecord transaction was open at the time of the check, because that transaction
-  was lost. When failover happens during `reset!`, the reset completes on the new writer
-  instead of raising. `active?` returns `false` and `reset!` raises
-  `ActiveRecord::ConnectionFailed` if failover fails. `aws_mysql2` and `aws_trilogy`
-  are unchanged by these `active?` and `reset!` changes.
+  `FailoverSuccessError` is **not** raised. No statement was in flight, so the adapter
+  clears its prepared statements, re-applies the connection's settings, and `active?`
+  returns `true`: the connection is already on the new writer, and the next statement
+  runs there. If the failover instead ends in `TransactionStateUnknownError`, the
+  adapter raises it when an ActiveRecord transaction is open, because that transaction
+  was lost. When no ActiveRecord transaction is open, `active?` returns `false` and
+  ActiveRecord replaces the connection. When failover happens during `reset!`, the
+  reset completes on the new writer instead of raising. If failover fails, `active?`
+  returns `false` and `reset!` raises `ActiveRecord::ConnectionFailed`. `aws_mysql2`
+  and `aws_trilogy` are unchanged by these `active?` and `reset!` changes.
   :::
 - **`TransactionStateUnknownError`** — failover succeeded while a transaction was open.
   Handled the same way, and also re-raised unchanged. The transaction's outcome is
@@ -336,12 +340,20 @@ path, timezone, temporary tables, advisory locks — is yours to re-apply before
 work.
 
 :::note Changed in 1.2.0
-The `Method invoked against old connection` error — raised when code outside of
-`with_raw_connection` touches the raw connection after a failover — now carries
-`needs_reconfiguration: true` (previously `false`). The adapter clears ActiveRecord's
-prepared-statement cache and re-applies connection settings on the first occurrence,
-so queries no longer fail on every statement prepared before the failover until the
-connection is discarded.
+The wrapper raises `Method invoked against old connection` when a call is tied to the
+physical connection that failover replaced, such as running a statement prepared before
+the failover, and the wrapper has since moved to a new connection. The wrapper raises
+it before the call runs, so nothing is sent to the database and the call is not retried.
+The error still reaches your code once, and the connection stays usable.
+
+Starting in 1.2.0 the error carries `needs_reconfiguration: true`. On the first
+occurrence the adapter clears ActiveRecord's prepared-statement cache and re-applies
+the connection's settings, so later queries prepare their statements again on the new
+connection.
+
+Before 1.2.0 the error carried `needs_reconfiguration: false`, so the adapter did not
+clear the cache. Every use of a statement prepared before the failover raised this
+error until the connection was discarded.
 :::
 
 ## Re-applying session state automatically after failover
@@ -386,10 +398,11 @@ Failover works in forked workers with no extra configuration.
 ## Topology monitor resilience
 
 :::note Changed in 1.2.0
-Before 1.2.0, a transient authentication failure during topology monitoring — such as
-a password rotation in progress or a Multi-AZ writer reboot — permanently stopped the
-monitor thread, leaving the wrapper with a stale topology until the connection was
-restarted. The monitor now backs off and retries these failures the same way it retries
-other connection errors. Dead per-instance monitor threads are also respawned on the
-next monitoring cycle rather than silently dropped.
+Before 1.2.0, when the topology monitor lost its connection to the writer (for
+example during a failover) and started its per-instance monitor threads, a login
+error on one instance, such as during a password rotation, stopped that instance's
+monitor thread, and it was not restarted. That instance then went unchecked until
+the instance monitors were restarted. Instance monitors now back off and retry login
+errors the same way they retry other connection errors, and a dead instance monitor
+thread is respawned on the next monitoring cycle.
 :::

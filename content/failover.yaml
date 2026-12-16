@@ -968,10 +968,10 @@ enhanced:
 
         Your code then sees `FailoverSuccessError` (or `TransactionStateUnknownError` inside a
         transaction) instead of the driver's timeout or connection error. Through ActiveRecord
-        these errors are re-raised unchanged (see [ActiveRecord integration](#activerecord-integration)).
-        As of 1.2.0, ActiveRecord re-runs a query after a `FailoverSuccessError` only when it
-        marked that query safe to repeat and no transaction work was lost; writes, raw SQL, and
-        anything after a `TransactionStateUnknownError` still raise to your code. To avoid a failover that is caused by a
+        these errors are re-raised unchanged (see [ActiveRecord integration](#activerecord-integration)),
+        except that from 1.2.0 ActiveRecord re-runs a query it marks safe to repeat, such as a
+        `find`, after a `FailoverSuccessError` when no transaction has begun on the server.
+        `TransactionStateUnknownError`, writes, and raw SQL still reach your code. To avoid a failover that is caused by a
         slow query or an idle connection rather than by the database:
 
         - Set `read_timeout` higher than your slowest expected query.

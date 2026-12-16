@@ -22,9 +22,11 @@ Add the plugin code `{{ plugin.code }}` to the `{{ wrapper.pluginListParam }}` p
 
 Verify plugin compatibility within your {{ wrapper.label }} configuration using the [compatibility guide]({{ wrapper.compatibilityGuide }}).
 
+{% if params %}
 ## Configuration parameters
 
 {% include "partials/plugin-parameters.md.j2" %}
+{% endif %}
 {% for block in wrapper_only %}
 
 {{ block }}

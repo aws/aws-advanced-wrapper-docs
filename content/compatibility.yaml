@@ -102,7 +102,7 @@ notes:
   # ✅-cell notes for IP-address / custom-domain (CNAME) endpoints, which the wrapper
   # cannot recognize as RDS endpoints. Each states the exact parameter(s) to set.
   failoverNeedsHostPattern:
-    ruby: "Supported, but the wrapper cannot recognize an IP address or custom domain as an RDS endpoint, so set `cluster_instance_host_pattern` (using `?` as the instance-identifier placeholder) so topology can build per-instance endpoints; set the cluster identifier as well when using a custom domain."
+    ruby: "Supported, but the wrapper cannot recognize an IP address or custom domain as an RDS endpoint, so set `cluster_instance_host_pattern` (using `?` as the instance-identifier placeholder) so topology can build per-instance endpoints; set the cluster identifier as well when using a custom domain. Without the pattern, the wrapper logs a warning when the connection opens, and failover raises `FailoverFailedError` immediately."
     rust: "Supported, but the wrapper cannot recognize an IP address or custom domain as an RDS endpoint, so set `cluster_instance_host_pattern` (using `?` as the instance-identifier placeholder) so topology can build per-instance endpoints; set `cluster_id` as well when using a custom domain."
   gdbNeedsHostPattern:
     ruby: "Supported, but the wrapper cannot recognize an IP address or custom domain as an RDS endpoint, so set `global_cluster_instance_host_patterns` (one region-prefixed pattern per region) and `failover_home_region` so the plugin can build per-region topology."

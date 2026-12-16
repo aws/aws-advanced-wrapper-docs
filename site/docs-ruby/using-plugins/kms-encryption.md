@@ -531,6 +531,26 @@ strings tagged with their real encoding rather than as binary.
 :::
 
 
+## Resource lifecycle
+
+The plugin's data key cache is shared across all connections in the process that
+use the same encryption configuration. Its metadata manager is shared across
+connections that use the same encryption configuration and connect to the same
+host, port, database, and user. The first connection initializes the shared
+resources; subsequent connections join them, so there are no duplicate background
+refresh threads per connection.
+
+Shared resources are released only when the last connection that uses them is
+closed. Close connections explicitly (or let a connection pool manage them) to
+ensure background threads are stopped promptly.
+
+When the process forks (as Puma and Unicorn do for each worker), the wrapper
+forgets the shared resources the child inherited from the parent, without
+shutting them down, because the parent's background threads do not exist in the
+child. Connections the child opens create their own data key cache and metadata
+manager.
+
+
 ## Enforce encryption in the database
 
 A database-side HMAC-validation trigger is required on every encrypted

@@ -153,8 +153,8 @@ In addition to parameters for the underlying database driver, configure the foll
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `failover_mode` | String | No | depends on URL | Defines the target role during failover: `strict_writer`, `reader_or_writer`, or `strict_reader`. A read-only cluster endpoint defaults to `reader_or_writer`; other URLs default to `strict_writer`. |
-| `cluster_instance_host_pattern` | String | Required for IP addresses and custom domains; otherwise No | auto-derived for recognizable RDS endpoints | Pattern used to build instance endpoints when the connection host is not a recognizable RDS endpoint. Use `?` as the instance identifier placeholder. |
+| `failover_mode` | String | No | depends on URL | Defines the target role during failover: `strict_writer`, `reader_or_writer`, or `strict_reader`. A read-only cluster endpoint defaults to `reader_or_writer`; other URLs default to `strict_writer`. When set explicitly to `strict_writer`, the failover plugin also verifies the writer role at connect time for custom domain (CNAME) and IP address connections, and redirects to the writer instance when a reader is reached; see [Host pattern](#host-pattern). |
+| `cluster_instance_host_pattern` | String | Required for IP addresses and custom domains in front of an Aurora or RDS Multi-AZ DB cluster; otherwise No | auto-derived for recognizable RDS endpoints | Pattern used to build instance endpoints when the connection host is not a recognizable RDS endpoint. Use `?` as the instance identifier placeholder. If the connection host is not a recognized RDS endpoint and this is not set on an Aurora or RDS Multi-AZ DB cluster, the wrapper logs a warning when the connection opens, and failover raises `FailoverFailedError` immediately. Set it to `?` if bare instance identifiers resolve in your environment. See [Host pattern](#host-pattern). |
 | `cluster_topology_refresh_rate_sec` | Float | No | `5.0` | Regular interval at which the topology monitor refreshes the cluster when it is stable. *(sec)* |
 | `failover_timeout_sec` | Float | No | `300.0` | Maximum time allowed to reconnect to a new writer or reader after failover starts. *(sec)* |
 | `cluster_topology_high_refresh_rate_sec` | Float | No | `0.1` | Interval between topology updates during the high-rate period after a new writer is detected. *(sec)* |
@@ -162,10 +162,37 @@ In addition to parameters for the underlying database driver, configure the foll
 | `failover_reader_host_selector_strategy` | String | No | `random` | Strategy used to select a reader node during reader failover. |
 | `cluster_id` | String | Required when one application uses multiple clusters; otherwise No | `1` | Unique identifier for a cluster. Connections with the same identifier share one topology monitor and cache; different clusters must use different identifiers. |
 | `enable_connect_failover` | Boolean | No | `false` | Enables cluster-aware failover when the initial connection fails because of a network exception. The initial connection may be redirected to another instance. |
+| `pg_query_timeout_sec` | Float | No | `0.0` | Client-side timeout in seconds for the wrapper's own PostgreSQL queries: topology, host role checks, dialect detection, Blue/Green status, the failover `ROLLBACK`, and the KMS Encryption Plugin's key store. Never applies to application queries. On expiry, the query fails with a `PG::ConnectionBad` (a network error; `ActiveRecord::ConnectionFailed` under the wrapped adapter). Must be between `0` and `900`; `0` disables the timeout. The topology and Blue/Green monitors each default to `5` seconds when this property is unset, and can be overridden individually with `topology_monitoring_pg_query_timeout_sec` and `bg_monitoring_pg_query_timeout_sec`; setting those to `0` disables the timeout for that monitor. MySQL connections are not affected. *(sec)* |
 
 ### Host pattern
 
 When connecting through an IP address, CNAME, custom domain, or another endpoint that does not contain a recognizable RDS instance pattern, set `cluster_instance_host_pattern`. Use `?` as the placeholder for the DB instance identifier. For example, if instance endpoints follow `instanceIdentifier.customHost`, use `?.customHost` as the pattern. The wrapper uses this pattern to build per-instance endpoints while it discovers topology.
+
+The wrapper checks for a missing pattern when a connection opens, once it has identified the
+database as an Aurora or RDS Multi-AZ DB cluster. A single RDS instance or a community database behind an
+IP address does not need the pattern, so it is not affected. If the connection host is not a
+recognized RDS endpoint and `cluster_instance_host_pattern` is not set, the wrapper logs a warning
+once per host and the connection opens. The warning names the host and the two fixes: set
+`cluster_instance_host_pattern` (for example, `?.XXX.us-east-1.rds.amazonaws.com`), or remove
+`failover` from `wrapper_plugins` (when `wrapper_plugins` is not set, `failover` comes from the
+default plugin list).
+
+If a failover starts in this configuration, it raises `FailoverFailedError` immediately, with the
+same explanation as the warning, instead of retrying instance hosts that can't be resolved until
+`failover_timeout_sec` passes.
+
+If bare instance identifiers resolve in your environment, for example through a DNS search domain,
+set `cluster_instance_host_pattern: "?"`. An explicitly set pattern turns off both the warning and
+the immediate failure, so failover connects to the bare instance identifiers as before.
+
+When `failover_mode` is explicitly set to `strict_writer` and the connection host is a custom domain
+(CNAME) or IP address, the failover plugin verifies the role of the opened connection. If the
+connection reached a reader, the wrapper attempts to redirect to the writer instance; this requires
+`cluster_instance_host_pattern` to be set. If redirection fails — for example because topology is
+not yet available, or because `cluster_instance_host_pattern` is not set — the wrapper raises
+`WriterRedirectFailedError`. This check applies only when `failover_mode: strict_writer` is set
+explicitly; leaving `failover_mode` unset or using `reader_or_writer` or `strict_reader` skips
+the check. See [WriterRedirectFailedError](#writerredirectfailederror).
 
 :::warning
 When using a CNAME or custom domain, set both the instance host pattern and the cluster identifier. Without the pattern, topology discovery cannot construct resolvable per-instance hostnames.
@@ -206,7 +233,7 @@ a specific **error class**.
 
 ### FailoverFailedError
 
-The original connection failed, and the wrapper could not reconnect to a new instance before the failover attempt ended. Wait until the server is available, then reconnect.
+The original connection failed, and the wrapper could not reconnect to a new instance before the failover attempt ended. Wait until the server is available, then reconnect. If the message starts with `Failover is not possible` and names `cluster_instance_host_pattern`, the connection host is not a recognized RDS endpoint and the pattern is not set, so the wrapper cannot build DB instance hosts. Set `cluster_instance_host_pattern` instead of retrying.
 
 ### FailoverSuccessError
 
@@ -249,7 +276,9 @@ includes:
 Your code then sees `FailoverSuccessError` (or `TransactionStateUnknownError` inside a
 transaction) instead of the driver's timeout or connection error. Through ActiveRecord
 these errors are re-raised unchanged (see [ActiveRecord integration](#activerecord-integration)),
-and ActiveRecord does not retry them for you. To avoid a failover that is caused by a
+except that from 1.2.0 ActiveRecord re-runs a query it marks safe to repeat, such as a
+`find`, after a `FailoverSuccessError` when no transaction has begun on the server.
+`TransactionStateUnknownError`, writes, and raw SQL still reach your code. To avoid a failover that is caused by a
 slow query or an idle connection rather than by the database:
 
 - Set `read_timeout` higher than your slowest expected query.
@@ -280,6 +309,30 @@ outcome differs by error:
   `rescue` sees `AwsAdvancedRubyDriverWrapper::Errors::FailoverSuccessError`, not an
   ActiveRecord error. The connection is live and pointed at the new writer; replay the
   work.
+
+  :::note Changed in 1.2.0
+  When a successful failover happens during ActiveRecord's connection check (`active?`),
+  `FailoverSuccessError` is **not** raised. No statement was in flight, so the adapter
+  clears its prepared statements, re-applies the connection's settings, and `active?`
+  returns `true`: the connection is already on the new writer, and the next statement
+  runs there. If the failover instead ends in `TransactionStateUnknownError`, the
+  adapter raises it when an ActiveRecord transaction is open, because that transaction
+  was lost. When no ActiveRecord transaction is open, `active?` returns `false` and
+  ActiveRecord replaces the connection. When failover happens during `reset!`, the
+  reset completes on the new writer instead of raising. If failover fails, `active?`
+  returns `false` and `reset!` raises `ActiveRecord::ConnectionFailed`. `aws_mysql2`
+  and `aws_trilogy` are unchanged by these `active?` and `reset!` changes.
+
+  Additionally, the adapters now automatically retry certain queries after
+  `FailoverSuccessError`, using ActiveRecord's `retryable_query_error?` hook. Queries
+  built entirely from Arel (such as `find`, `find_by`, and simple scoped reads) and
+  lazy transaction `BEGIN` statements without an explicit isolation level are retried
+  transparently — the caller never sees the error. Writes, raw SQL strings (`execute`,
+  `connection.exec`), and queries containing SQL fragments are **not** retried and still
+  raise `FailoverSuccessError`. The retry respects ActiveRecord's `connection_retries`
+  setting (default 1) and `retry_deadline`. `TransactionStateUnknownError` and
+  `FailoverFailedError` are never retried automatically.
+  :::
 - **`TransactionStateUnknownError`** — failover succeeded while a transaction was open.
   Handled the same way, and also re-raised unchanged. The transaction's outcome is
   genuinely unknown, so check before retrying anything that is not idempotent.
@@ -304,6 +357,23 @@ so statements prepared on the old physical connection are re-prepared automatica
 their next use rather than failing. Anything else your application depends on — search
 path, timezone, temporary tables, advisory locks — is yours to re-apply before replaying
 work.
+
+:::note Changed in 1.2.0
+The wrapper raises `Method invoked against old connection` when a call is tied to the
+physical connection that failover replaced, such as running a statement prepared before
+the failover, and the wrapper has since moved to a new connection. The wrapper raises
+it before the call runs, so nothing is sent to the database and the call is not retried.
+The error still reaches your code once, and the connection stays usable.
+
+Starting in 1.2.0 the error carries `needs_reconfiguration: true`. On the first
+occurrence the adapter clears ActiveRecord's prepared-statement cache and re-applies
+the connection's settings, so later queries prepare their statements again on the new
+connection.
+
+Before 1.2.0 the error carried `needs_reconfiguration: false`, so the adapter did not
+clear the cache. Every use of a statement prepared before the failover raised this
+error until the connection was discarded.
+:::
 
 ## Re-applying session state automatically after failover
 
@@ -343,3 +413,51 @@ The topology monitor runs in background threads, and those threads do not surviv
 the child starts its own monitors on first use and leaves the parent's monitoring
 connections untouched, so the child discovers topology and fails over on its own.
 Failover works in forked workers with no extra configuration.
+
+## Topology monitor resilience
+
+:::note Changed in 1.2.0
+Before 1.2.0, when the topology monitor lost its connection to the writer (for
+example during a failover) and started its per-instance monitor threads, a login
+error on one instance, such as during a password rotation, stopped that instance's
+monitor thread, and it was not restarted. That instance then went unchecked until
+the instance monitors were restarted. Instance monitors now back off and retry login
+errors the same way they retry other connection errors, and a dead instance monitor
+thread is respawned on the next monitoring cycle.
+:::
+
+## WriterRedirectFailedError
+
+:::info Available since 1.2.0
+:::
+
+`WriterRedirectFailedError` is raised when a new connection that must be to the writer
+opened to a reader and the wrapper could not redirect it to the writer instance. This can
+happen when:
+
+- Connecting through a writer cluster endpoint or a Global Database writer endpoint
+  (`.global-`) that resolves to a reader while DNS is updating after a failover, and the
+  topology does not yet name a writer to redirect to. These endpoints are always checked,
+  whatever `failover_mode` is set to.
+- Connecting through a custom domain (CNAME) or IP address that reaches a reader with
+  `failover_mode: strict_writer` set explicitly.
+
+Before 1.2.0, the first case raised a generic `AwsError` with the message
+`"Stale DNS detected - a writer was requested, but the writer cluster endpoint resolved to a reader"`.
+That error is replaced by `WriterRedirectFailedError`.
+
+`WriterRedirectFailedError` means the connection was not established successfully; it
+is not a failover outcome. The connection is not valid. To resolve:
+
+- For custom domains and IP addresses: set `cluster_instance_host_pattern` so the
+  wrapper can build instance endpoints, and ensure the cluster topology contains a writer.
+- For writer cluster endpoints: the [Initial Connection Strategy Plugin](../using-plugins/initial-connection-strategy)
+  (`initial_connection`) retries the connection on `WriterRedirectFailedError`
+  automatically, up to `initial_connection_retry_timeout_sec`. Add `initial_connection`
+  to `wrapper_plugins` (the default plugin list already includes it) to get this retry
+  behavior.
+
+For a custom domain or IP address, the check applies only when `failover_mode: strict_writer`
+is set explicitly. When `failover_mode` is unset, or set to `reader_or_writer` or
+`strict_reader`, those connections are not checked and do not raise
+`WriterRedirectFailedError`.

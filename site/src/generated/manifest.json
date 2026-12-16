@@ -158,6 +158,15 @@
       "parentPath": "overview",
       "category": "Using Plugins"
     },
+    "using-plugins/developer": {
+      "path": "using-plugins/developer",
+      "title": "Developer Plugin",
+      "wrappers": [
+        "ruby"
+      ],
+      "parentPath": "overview",
+      "category": "Using Plugins"
+    },
     "configuring-tls": {
       "path": "configuring-tls",
       "title": "Configuring TLS/SSL",

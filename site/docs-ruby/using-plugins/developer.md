@@ -35,7 +35,7 @@ Verify plugin compatibility within your Ruby configuration using the [compatibil
 
 
 The plugin has no configuration parameters.
-You choose the exceptions it raises through `AwsAdvancedRubyDriverWrapper::Plugins::Dev::ExceptionSimulatorManager`, which is available as soon as you `require 'aws_advanced_ruby_driver_wrapper'`.
+You choose the exceptions it raises through `AwsAdvancedRubyDriverWrapper::Plugins::Dev::ExceptionSimulator`, which is available as soon as you `require 'aws_advanced_ruby_driver_wrapper'`.
 
 ## Simulate an exception while opening a connection
 
@@ -43,7 +43,7 @@ You choose the exceptions it raises through `AwsAdvancedRubyDriverWrapper::Plugi
 The attempt is not made, and the exception is then forgotten, so the attempt after it connects normally.
 
 ```ruby
-simulator = AwsAdvancedRubyDriverWrapper::Plugins::Dev::ExceptionSimulatorManager
+simulator = AwsAdvancedRubyDriverWrapper::Plugins::Dev::ExceptionSimulator
 simulator.raise_exception_on_next_connect(PG::ConnectionBad.new('simulated connection failure'))
 
 # Raises PG::ConnectionBad
@@ -176,7 +176,7 @@ Active Record can hide a simulated exception that is raised only once:
   ```ruby
   # spec/spec_helper.rb
   RSpec.configure do |config|
-    config.after { AwsAdvancedRubyDriverWrapper::Plugins::Dev::ExceptionSimulatorManager.reset }
+    config.after { AwsAdvancedRubyDriverWrapper::Plugins::Dev::ExceptionSimulator.reset }
   end
   ```
 

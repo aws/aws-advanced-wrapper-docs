@@ -47,7 +47,9 @@ import sys
 
 try:
     import yaml
-    from jinja2 import Environment, FileSystemLoader
+    from jinja2 import FileSystemLoader
+    from jinja2.sandbox import SandboxedEnvironment
+    from markupsafe import Markup
     from jinja2.exceptions import TemplateError, UndefinedError
 except ImportError:
     sys.exit("ERROR: missing deps. Run: pip install -r requirements.txt")
@@ -59,13 +61,23 @@ GENERATED = os.path.join(SITE, "src", "generated")
 
 ENV = None
 
+def as_markup(value):
+    if isinstance(value, str):
+        return Markup(value)
+    if isinstance(value, dict):
+        return {k: as_markup(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [as_markup(v) for v in value]
+    return value
+
+
 def load(name):
     path = os.path.join(CONTENT, name)
     if not os.path.exists(path):
         die(f"content file not found: content/{name}")
     try:
         with open(path) as f:
-            return yaml.safe_load(f)
+            return as_markup(yaml.safe_load(f))
     except yaml.YAMLError as e:
         die(f"content/{name} is not valid YAML:\n  {e}")
 
@@ -713,8 +725,9 @@ def main():
     wrappers = pages_doc["wrappers"]
     pages = pages_doc["pages"]
 
-    env = Environment(
+    env = SandboxedEnvironment(
         loader=FileSystemLoader(CONTENT),
+        autoescape=True,
         keep_trailing_newline=True,
         trim_blocks=True,
         lstrip_blocks=True,
@@ -745,6 +758,7 @@ def main():
 
     # Collected by check_product_names as pages render; reported together.
     name_errors = []
+    rendered_count = scenario_files = sidebar_files = 0
 
     for page in pages:
         pid = page["id"]
@@ -781,7 +795,7 @@ def main():
             # Profile-specific context, selected declaratively via the page's
             # `contextProfile` (see CONTEXT_PROFILES). No per-template branching.
             profile = infer_profile(page)
-            ctx.update(CONTEXT_PROFILES[profile](page, wid, regs))
+            ctx.update(as_markup(CONTEXT_PROFILES[profile](page, wid, regs)))
 
             template = env.get_template(f"templates/{page['template']}.md.j2")
             try:
@@ -796,6 +810,7 @@ def main():
                 )
 
             check_product_names(wid, wrappers[wid], page["path"], rendered, name_errors)
+            check_active_content(wid, page["path"], rendered, name_errors)
 
             out_path = os.path.join(SITE, f"docs-{wid}", page["path"] + ".md")
             os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -810,7 +825,7 @@ def main():
                     "title": page["title"],
                 }
             )
-            print(f"  \u2713 docs-{wid}/{page['path']}.md")
+            rendered_count += 1
 
     if name_errors:
         _report(name_errors)
@@ -831,17 +846,21 @@ def main():
         out = os.path.join(GENERATED, f"scenarios-{wid}.json")
         with open(out, "w") as f:
             json.dump(payload, f, indent=2)
-        print(f"  \u2713 site/src/generated/scenarios-{wid}.json")
+        scenario_files += 1
 
     # Write manifest.
     with open(os.path.join(GENERATED, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=2)
-    print(f"  \u2713 site/src/generated/manifest.json")
+    print("  \u2713 site/src/generated/manifest.json")
 
     # Write per-wrapper sidebars.
     for wid in wrappers:
         write_sidebar(wid, sidebar_items[wid])
-        print(f"  \u2713 site/sidebars-{wid}.js")
+        sidebar_files += 1
+    print(
+        f"  \u2713 {rendered_count} pages, {scenario_files} scenario payloads, "
+        f"{sidebar_files} sidebars"
+    )
 
 
 def wmeta_for(wrappers, wid):
@@ -920,6 +939,30 @@ def check_product_names(wid, wmeta, page_path, rendered, errors):
                 f'which is not the product name. Use "{wmeta.get("canonicalName")}" '
                 f"— take it from a registry field (for example wrapper.wrapperName) "
                 f"rather than building it from wrapper.label."
+            )
+
+
+_FENCE = re.compile(r"^(```|~~~).*?^\1[^\n]*$", re.DOTALL | re.MULTILINE)
+_INLINE_CODE = re.compile(r"`[^`\n]*`")
+_ACTIVE_CONTENT = [
+    (re.compile(r"<\s*/?\s*(script|iframe|object|embed|style|link|meta|base|form)\b", re.I),
+     "raw <script>/<iframe>/<object>/<embed>/<style>/<link>/<meta>/<base>/<form> tag"),
+    (re.compile(r"\b(javascript|vbscript)\s*:|\bdata:[a-z]+/[a-z]", re.I), "javascript:/vbscript:/data: URL"),
+    (re.compile(r"<[^>\n]*\son[a-z]+\s*=", re.I), "inline on*= event handler"),
+    (re.compile(r"^\s*export\s", re.M), "MDX export statement"),
+    (re.compile(r"^\s*import\s(?!.*@site/src/)", re.M), "MDX import outside @site/src/"),
+]
+
+
+def check_active_content(wid, page_path, rendered, errors):
+    text = _INLINE_CODE.sub("", _FENCE.sub("", rendered))
+    for pattern, label in _ACTIVE_CONTENT:
+        match = pattern.search(text)
+        if match:
+            line_no = text.count("\n", 0, match.start()) + 1
+            errors.append(
+                f"docs-{wid}/{page_path}.md (approx. line {line_no} outside code): "
+                f"found {label}: {match.group(0).strip()[:60]!r}."
             )
 
 

@@ -70,8 +70,9 @@ ENV = None
 MDX_TEMPLATES = {"setup-by-scenario"}
 # The only lines an MDX page may contain beyond Markdown (each matched whole).
 _MDX_ALLOWED_LINES = [
-    re.compile(r"import [A-Za-z_]\w* from '@site/src/[A-Za-z0-9_./-]+';"),
-    re.compile(r"<ConfigBuilder data=\{[A-Za-z_]\w*\} />"),
+    re.compile(r"import ConfigBuilder from '@site/src/components/ConfigBuilder';"),
+    re.compile(r"import scenarioData from '@site/src/generated/scenarios-[a-z]+\.json';"),
+    re.compile(r"<ConfigBuilder data=\{scenarioData\} />"),
 ]
 
 def as_markup(value):
@@ -972,8 +973,9 @@ _ACTIVE_CONTENT = [
     (re.compile(r"<[^>]*[\s/\"']on[a-z]+\s*=", re.I), "inline on*= event handler"),
     (re.compile(r"<[^>]*&(#|colon;|tab;|newline;)", re.I), "character reference inside a tag"),
     (re.compile(r"(?<![\\=])\{|(?<==)\{(?![A-Za-z_]\w*\})"), "MDX/JSX expression"),
-    (re.compile(r"^\s*export\s", re.M), "MDX export statement"),
-    (re.compile(r"^\s*import\s(?!.*@site/src/)", re.M), "MDX import outside @site/src/"),
+    # The exact import lines an MDX page needs are blanked first (see
+    # _MDX_ALLOWED_LINES); any other import/export, however spaced, is rejected.
+    (re.compile(r"^\s*(import|export)\b", re.M), "MDX import/export statement"),
 ]
 
 
@@ -1043,6 +1045,9 @@ def allowlist_violations(text):
     return found
 
 
+_ADMONITION_TITLE_MARKDOWN = re.compile(r"^[ \t]*:::[A-Za-z]+[ \t]+[^\n]*[`*\[]", re.M)
+
+
 def find_active_content(rendered, mdx=False):
     if mdx:
         rendered = "\n".join(
@@ -1051,6 +1056,10 @@ def find_active_content(rendered, mdx=False):
         )
     found = list(allowlist_violations(rendered))
     text = _FENCE.sub(lambda m: "\n" * m.group(0).count("\n"), rendered)
+    title = _ADMONITION_TITLE_MARKDOWN.search(text)
+    if title:
+        found.append((text.count("\n", 0, title.start()) + 1,
+                      "Markdown in an admonition title", title.group(0).strip()[:60]))
     text = _INLINE_CODE.sub("", text)
     for pattern, label in _ACTIVE_CONTENT:
         match = pattern.search(text)
@@ -1095,7 +1104,14 @@ _SELF_TEST_CASES = [
     ("1. step\n\n   ```bash\n   export AWS_REGION=us-east-1\n   loadenv() { :; }\n   ```", False),
     ("````md\n```bash\nexport A=1\n```\n<script>x</script>\n````", False),
     ("<ConfigBuilder data={scenarioData} />", False),
-    ("import data from '@site/src/generated/scenarios-ruby.json';", False),
+    ("import ConfigBuilder from '@site/src/components/ConfigBuilder';\nimport scenarioData from '@site/src/generated/scenarios-ruby.json';", False),
+    ("import Probe from '@site/src/../../content/probe.js';", True),
+    ("import Probe from /* @site/src/ */ '../../content/probe.js';", True),
+    ("import'./x.js'", True),
+    ("export{a}", True),
+    ("import data from '@site/src/generated/scenarios-ruby.json';", True),
+    (":::warning `.fetch()` does not stream\nbody\n:::", True),
+    (":::warning The fetch method does not stream\nbody with `code`\n:::", False),
     ("Use `<script>` and `{x}` inline; it's a < b & c.", False),
     ("a<br>b and a<br />b in a | table | cell |", False),
     ("<details><summary>x</summary>y</details>", True),

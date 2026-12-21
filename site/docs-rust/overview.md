@@ -181,7 +181,7 @@ or `sqlx::Acquire`, so `sqlx::migrate!().run(&mut conn)`, `#[sqlx::test]`, and
 connection opened outside the wrapper, and use the pool crates for pooling.
 :::
 
-:::warning `.fetch()` does not stream
+:::warning .fetch() does not stream
 `.fetch()` reads the whole result into memory before it yields the first row,
 so one large query can exhaust the process's memory. Page large scans with
 `LIMIT` or a keyset condition.

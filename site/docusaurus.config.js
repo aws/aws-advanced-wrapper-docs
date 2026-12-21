@@ -19,7 +19,7 @@ const config = {
   onBrokenMarkdownLinks: 'warn',
 
   // Enable Mermaid diagrams in Markdown (```mermaid fenced blocks).
-  markdown: { mermaid: true },
+  markdown: { format: 'detect', mermaid: true },
   themes: ['@docusaurus/theme-mermaid'],
 
   // Re-applies #hash scrolling after Mermaid SVGs render (fresh loads / pasted URLs).

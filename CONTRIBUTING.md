@@ -87,6 +87,18 @@ Before opening a pull request:
 
 4. Commit both your `content/` changes **and** the regenerated files under `site/docs-<wrapper>/`, `site/sidebars-<wrapper>.js`, and `site/src/generated/`. See the [README](README.md#editing-the-docs) for the full editing workflow.
 
+### What content may contain
+
+Pages are plain CommonMark (only the Set up by Scenario page is MDX), and `python generate.py` rejects anything outside a safe subset, which also runs in CI:
+
+- Raw HTML is limited to `<br>`. Use Markdown for everything else.
+- Links and images must be `http`, `https`, `mailto`, relative, or a `#fragment`.
+- Write a literal `{` as `\{` outside code. Braces inside code blocks and inline code are fine.
+- Do not add `import` or `export` lines, or front matter keys other than `title`.
+- Admonition titles are plain text. Markdown such as backticks in `:::warning Title` is not rendered on `.md` pages, so put the code in the body instead.
+
+Run `python generate.py --self-test` to exercise the check.
+
 ### CI checks on your pull request
 
 Every pull request that touches `content/`, `generate.py`, `requirements.txt`, or `site/` runs the [Verify Docs](.github/workflows/verify-docs.yml) workflow, which has two jobs:

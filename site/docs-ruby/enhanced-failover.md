@@ -451,7 +451,7 @@ is not a failover outcome. The connection is not valid. To resolve:
 
 - For custom domains and IP addresses: set `cluster_instance_host_pattern` so the
   wrapper can build instance endpoints, and ensure the cluster topology contains a writer.
-- For writer cluster endpoints: the [Initial Connection Strategy Plugin](../using-plugins/initial-connection-strategy)
+- For writer cluster endpoints: the [Initial Connection Strategy Plugin](./using-plugins/initial-connection-strategy)
   (`initial_connection`) retries the connection on `WriterRedirectFailedError`
   automatically, up to `initial_connection_retry_timeout_sec`. Add `initial_connection`
   to `wrapper_plugins` (the default plugin list already includes it) to get this retry

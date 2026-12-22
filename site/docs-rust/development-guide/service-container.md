@@ -191,7 +191,7 @@ The `RdsHostListProvider` provides information about the Aurora cluster. It uses
 
 The `ConnectionStringHostListProvider` is a static host list provider, whereas the `RdsHostListProvider` is a dynamic host list provider. A static host list provider will fetch the host list during initialization and does not update the host list afterwards, whereas a dynamic host list provider will update the host list information based on database status.
 
-Which provider is used is decided by the resolved database dialect, not by the raw URL. The `ConnectionStringHostListProvider` is used for the non-cluster dialects (`pg`, `mysql`, `rds_pg`, `rds_mysql`), whereas the dynamic `RdsHostListProvider` is used for the cluster dialects; it lazily starts a `ClusterTopologyMonitor` (via the shared `MonitorService`) that caches topology in the `StorageService`. Aurora Global Database dialects use `GlobalAuroraHostListProvider`, a topology-aware variant of `RdsHostListProvider`.
+Which provider is used is decided by the resolved database dialect, not by the raw URL. The `ConnectionStringHostListProvider` is used for the non-cluster dialects (`pg`, `mysql`, `rds_pg`, `rds_mysql`, `aurora_db_cluster_group_pg`, `aurora_db_cluster_group_mysql`), whereas the dynamic `RdsHostListProvider` is used for the cluster dialects; it lazily starts a `ClusterTopologyMonitor` (via the shared `MonitorService`) that caches topology in the `StorageService`. Aurora Global Database dialects use `GlobalAuroraHostListProvider`, a topology-aware variant of `RdsHostListProvider`.
 The dialect codes that select the dynamic, topology-aware provider are:
 
 - `aurora_pg` / `aurora_mysql` — Aurora clusters

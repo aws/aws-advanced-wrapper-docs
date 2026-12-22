@@ -67,6 +67,10 @@ universal:
     codes: { ruby: connection_lifetime }
     page: using-plugins/connection-lifetime
     description: "Replaces or closes a connection once it has been open for its configured maximum lifetime, checked before the next call that reaches the database."
+  - key: developer
+    codes: { ruby: dev }
+    page: using-plugins/developer
+    description: "For testing only: raises an exception you choose on a connection attempt or a call, to check how your application handles errors that are hard to produce on demand."
 
 # Reason text for the incompatible cells in the database-type and endpoint
 # matrices. Cells tag a `reason:` key; the generator emits one footnote per

@@ -20,7 +20,8 @@ const sidebars = {
         "using-plugins/okta-auth",
         "using-plugins/initial-connection-strategy",
         "using-plugins/kms-encryption",
-        "using-plugins/connection-lifetime"
+        "using-plugins/connection-lifetime",
+        "using-plugins/developer"
       ],
     },
     {

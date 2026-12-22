@@ -219,6 +219,15 @@ pages:
     template: plugin-kms-encryption
     contextProfile: plugins
 
+  - id: using-plugins-developer
+    path: using-plugins/developer
+    title: Developer Plugin
+    category: Using Plugins
+    wrappers: [ruby]
+    parent: overview
+    template: plugin-kms-encryption
+    contextProfile: plugins
+
   # ---------------------------------------------------------------------------
   # Cross-cutting configuration, shared by several plugins.
   # ---------------------------------------------------------------------------

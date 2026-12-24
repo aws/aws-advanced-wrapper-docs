@@ -158,6 +158,15 @@
       "parentPath": "overview",
       "category": "Using Plugins"
     },
+    "using-plugins/connect-time": {
+      "path": "using-plugins/connect-time",
+      "title": "Connect Time Plugin",
+      "wrappers": [
+        "ruby"
+      ],
+      "parentPath": "overview",
+      "category": "Using Plugins"
+    },
     "configuring-tls": {
       "path": "configuring-tls",
       "title": "Configuring TLS/SSL",

@@ -863,7 +863,7 @@ enhanced:
         ruby: { name: failover_reader_host_selector_strategy, required: "No", default: "random" }
         rust: { name: failover_reader_host_selector_strategy, required: "No", default: "random" }
       description:
-        ruby: "Strategy used to select a reader node during reader failover: `random` or `round_robin`. See [Host Selection Strategies](./host-selection-strategies)."
+        ruby: "Strategy used to select a reader node during reader failover: `random`, `round_robin`, or `weighted_random`. See [Host Selection Strategies](./host-selection-strategies)."
         rust: "Strategy used to select a reader node during reader failover: `random`, `round_robin`, `weighted_random`, or `highest_weight`. See [Host Selection Strategies](./host-selection-strategies)."
     - concept: clusterId
       type: string

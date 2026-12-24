@@ -9,13 +9,14 @@ named by a connection property.
 
 ## Available strategies
 
-The AWS Advanced Ruby Driver Wrapper has two built-in strategies. Each one picks only from hosts
+The AWS Advanced Ruby Driver Wrapper has the following built-in strategies. Each one picks only from hosts
 that match the requested role and are currently marked available.
 
 | Strategy | Behaviour | Configuration |
 |---|---|---|
 | `random` | The default. Selects at random from the available hosts. | none |
 | `round_robin` | Takes turns across the available hosts in order of host name. Weight the cycle to send more connections to some hosts. | `round_robin_host_weight_pairs`, `round_robin_default_weight` |
+| `weighted_random` | Selects at random from the available hosts, each with a probability proportional to its weight. | `weighted_random_host_weight_pairs`, `weighted_random_default_weight` |
 
 Leaving the strategy properties unset gives you random selection. Strategy names are
 case-insensitive. Naming a strategy that is not registered raises
@@ -28,6 +29,8 @@ fails fast instead of silently changing how hosts are chosen.
 |---|---|---|---|
 | `round_robin_host_weight_pairs` | `round_robin` | Comma-separated `<instance-id>:<weight>` pairs, keyed by the instance identifier (`instance-1`, not its full hostname). A host with a weight of N is selected N times in a row per cycle, so `instance-1:1,instance-2:4` sends four connections to `instance-2` for every one to `instance-1`. Instance identifiers are matched case-insensitively, and a name that matches no instance is ignored, so that host gets `round_robin_default_weight`. | none |
 | `round_robin_default_weight` | `round_robin` | Weight of any host not named in `round_robin_host_weight_pairs`, for instance an instance added to the cluster after the weights were set. | `1` |
+| `weighted_random_host_weight_pairs` | `weighted_random` | Comma-separated `<host>:<weight>` pairs, keyed by instance identifier (`instance-1`) or full hostname. A host is selected with a probability of its weight divided by the total weight of the available hosts, so `instance-1:1,instance-2:4` sends about four connections to `instance-2` for every one to `instance-1`. Names are matched case-insensitively, and a name that matches no host is ignored. If a host is named by both its instance identifier and its hostname, the instance identifier's weight is used. When no weights are set, every available host is equally likely. | none |
+| `weighted_random_default_weight` | `weighted_random` | Weight of any host not named in `weighted_random_host_weight_pairs`, for instance an instance added to the cluster after the weights were set. | `1` |
 
 Each weight must be an integer of 1 or more; any other value is rejected when the connection
 is set up.
@@ -53,6 +56,21 @@ to a cluster the same weight settings:
   selection restarts the cycle, even when it lists the same pairs in a different order.
 - A connection that leaves a weight parameter unset keeps the value already in use, rather
   than resetting it to the default.
+
+`weighted_random` keeps no state between selections, so each selection uses the weight settings
+of the connection making it, and connections with different settings don't affect each other.
+
+```yaml
+# config/database.yml
+production:
+  adapter: aws_postgresql
+  # ...
+  wrapper_plugins: initial_connection,failover
+  initial_connection_host_selector_strategy: weighted_random
+  failover_reader_host_selector_strategy: weighted_random
+  # instance-2 is three times as likely to be selected as instance-1.
+  weighted_random_host_weight_pairs: "instance-1:1,instance-2:3"
+```
 
 ## Where it applies
 
@@ -96,8 +114,8 @@ production:
 Three constraints are worth knowing. A selector is shared by every connection in the process,
 so `select_host` must be safe to call from multiple threads. Register the selector before
 opening any connection that names it, because the plugins check the strategy name when the
-connection is set up. And a built-in name (`random` or `round_robin`) cannot be replaced, in
-any casing — registering `random` raises
+connection is set up. And a built-in name (`random`, `round_robin`, or `weighted_random`) cannot
+be replaced, in any casing — registering `random` raises
 `Cannot override default host selection strategy: 'random'`.
 
 If a selector raises an error while choosing a host, the wrapper logs a warning and treats it

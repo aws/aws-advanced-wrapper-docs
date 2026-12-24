@@ -219,6 +219,15 @@ pages:
     template: plugin-kms-encryption
     contextProfile: plugins
 
+  - id: using-plugins-connect-time
+    path: using-plugins/connect-time
+    title: Connect Time Plugin
+    category: Using Plugins
+    wrappers: [ruby]
+    parent: overview
+    template: plugin-kms-encryption
+    contextProfile: plugins
+
   # ---------------------------------------------------------------------------
   # Cross-cutting configuration, shared by several plugins.
   # ---------------------------------------------------------------------------

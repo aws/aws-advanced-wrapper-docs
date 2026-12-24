@@ -188,6 +188,15 @@
       "parentPath": "overview",
       "category": "Shared Configuration"
     },
+    "host-availability-strategy": {
+      "path": "host-availability-strategy",
+      "title": "Host Availability Strategy",
+      "wrappers": [
+        "ruby"
+      ],
+      "parentPath": "overview",
+      "category": "Shared Configuration"
+    },
     "cluster-id": {
       "path": "cluster-id",
       "title": "Cluster ID",

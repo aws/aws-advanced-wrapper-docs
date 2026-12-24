@@ -74,3 +74,6 @@ Filtering to available hosts is the selector's own responsibility. The built-in 
 selector does this, and a custom one should too, or it may hand back a host the wrapper has
 already marked unavailable.
 :::
+
+How long a host that failed is skipped is decided by the
+[host availability strategy](host-availability-strategy).

@@ -249,6 +249,15 @@ pages:
     template: host-selection-strategies
     contextProfile: base
 
+  - id: host-availability-strategy
+    path: host-availability-strategy
+    title: Host Availability Strategy
+    category: Shared Configuration
+    wrappers: [ruby]
+    parent: overview
+    template: host-availability-strategy
+    contextProfile: base
+
   - id: cluster-id
     path: cluster-id
     title: Cluster ID

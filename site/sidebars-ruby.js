@@ -31,6 +31,7 @@ const sidebars = {
         "configuring-tls",
         "aws-credentials",
         "host-selection-strategies",
+        "host-availability-strategy",
         "cluster-id",
         "telemetry"
       ],
